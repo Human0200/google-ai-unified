@@ -879,6 +879,13 @@ def build_js(plan: str = "auto", list_only: bool = False, stack: bool = False, o
         js = js.replace('var PRODUCTS=["g1.play.20tb","g1.play.ai.pro","g1.30tb"];',
                         'var PRODUCTS=["g1.2tb.ai.subs_variant"];')
         js = js.replace('var PREFER="";', 'var PREFER="%s";' % prefer, 1)
+    try:
+        import frida_tools
+        bridge = Path(frida_tools.__file__).parent / "bridges" / "java.js"
+        if bridge.is_file():
+            js = bridge.read_text(encoding="utf-8") + "\n;var Java = bridge;\n" + js
+    except Exception:
+        pass
     return js
 
 

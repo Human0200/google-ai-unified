@@ -151,11 +151,6 @@ class UnifiedApp:
         title_box = ttk.Frame(header)
         title_box.pack(side=tk.LEFT, fill=tk.X, expand=True)
         ttk.Label(title_box, text="Google AI Unified Toolkit", style="Title.TLabel").pack(anchor=tk.W)
-        ttk.Label(
-            title_box,
-            text="Объединение ePlus AI (Шаги 0–5) и каталога G1 (124+ SKU) · Графический режим",
-            style="Subtitle.TLabel",
-        ).pack(anchor=tk.W)
 
         ttk.Button(
             header,
@@ -413,12 +408,6 @@ class UnifiedApp:
         box = ttk.LabelFrame(container, text="Управление способами оплаты Google", padding=8)
         box.pack(fill=tk.X, pady=(0, 6))
 
-        ttk.Label(
-            box,
-            text="Добавление и удаление карт выполняется через официальный интерфейс Google Play или Google Payments.",
-            style="Subtitle.TLabel",
-        ).pack(anchor=tk.W, pady=(0, 8))
-
         btns = ttk.Frame(box)
         btns.pack(fill=tk.X)
 
@@ -457,17 +446,10 @@ class UnifiedApp:
 
         autofill = ttk.LabelFrame(
             container,
-            text="Быстрое заполнение формы карты (только в памяти, на диск не сохраняется)",
+            text="Быстрое заполнение формы карты",
             padding=8,
         )
         autofill.pack(fill=tk.X, pady=(0, 6))
-
-        ttk.Label(
-            autofill,
-            text="Откройте экран «Add credit or debit card» (или «Add payment method»). Save card и 3D-Secure выполняются вручную.",
-            style="Subtitle.TLabel",
-            wraplength=860,
-        ).pack(anchor=tk.W, pady=(0, 6))
 
         form = ttk.Frame(autofill)
         form.pack(fill=tk.X, pady=(0, 6))
