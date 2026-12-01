@@ -192,7 +192,7 @@ class UnifiedApp:
         paned.pack(fill=tk.BOTH, expand=True)
 
         self.notebook = ttk.Notebook(paned)
-        paned.add(self.notebook, weight=3)
+        paned.add(self.notebook, weight=4)
 
         self.tab_catalog = ttk.Frame(self.notebook, padding=10)
         self.tab_eplus = ttk.Frame(self.notebook, padding=10)
@@ -219,7 +219,7 @@ class UnifiedApp:
         ttk.Button(log_controls, text="Скопировать консоль", command=self._copy_log).pack(side=tk.RIGHT, padx=(6, 0))
         ttk.Button(log_controls, text="Отдельное окно", command=self._open_console_window).pack(side=tk.RIGHT)
 
-        self.log_text = scrolledtext.ScrolledText(log_frame, height=8, wrap=tk.WORD, font=("Menlo", 11))
+        self.log_text = scrolledtext.ScrolledText(log_frame, height=6, wrap=tk.WORD, font=("Menlo", 11))
         self.log_text.pack(fill=tk.BOTH, expand=True)
         self.log_text.configure(state=tk.DISABLED)
 
@@ -262,33 +262,21 @@ class UnifiedApp:
         table_frame = ttk.Frame(self.tab_catalog)
         table_frame.pack(fill=tk.BOTH, expand=True)
 
-        columns = (
-            "num", "s1",
-            "plan", "s2",
-            "kind", "s3",
-            "price", "s4",
-            "time", "s5",
-            "renew", "s6",
-            "sku",
-        )
+        columns = ("num", "plan", "kind", "price", "time", "renew", "sku")
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", selectmode="browse")
         headings = {
-            "num": ("№", 34, False),
-            "plan": ("Подписка", 120, False),
-            "kind": ("Тип", 80, False),
-            "price": ("Цена", 85, False),
-            "time": ("Срок", 80, False),
-            "renew": ("Далее", 105, False),
-            "sku": ("SKU / Offer", 320, True),
+            "num": ("№", 42),
+            "plan": ("| Подписка", 130),
+            "kind": ("| Тип", 88),
+            "price": ("| Цена", 95),
+            "time": ("| Срок", 88),
+            "renew": ("| Далее", 110),
+            "sku": ("| SKU / Offer", 420),
         }
         for col in columns:
-            if col.startswith("s"):
-                self.tree.heading(col, text="|", anchor=tk.CENTER)
-                self.tree.column(col, width=14, minwidth=14, stretch=False, anchor=tk.CENTER)
-            else:
-                title, width, stretch = headings[col]
-                self.tree.heading(col, text=title, anchor=tk.W)
-                self.tree.column(col, width=width, minwidth=width, stretch=stretch, anchor=tk.W)
+            title, width = headings[col]
+            self.tree.heading(col, text=title, anchor=tk.W)
+            self.tree.column(col, width=width, minwidth=width, stretch=(col == "sku"), anchor=tk.W)
 
         self.tree.tag_configure("odd", background="#ffffff")
         self.tree.tag_configure("even", background="#f3f4f6")
@@ -347,25 +335,25 @@ class UnifiedApp:
         stages_frame = ttk.LabelFrame(container, text="Выбор шага (Шаги 2–5 могут списать средства)", padding=8)
         stages_frame.pack(fill=tk.X)
 
+        steps_grid = ttk.Frame(stages_frame)
+        steps_grid.pack(fill=tk.X)
         self.selected_step_var = tk.IntVar(value=1)
-        for step_num, title, desc, is_paid in EPLUS_STAGES:
-            row = ttk.Frame(stages_frame)
-            row.pack(fill=tk.X, pady=1)
+        for idx, (step_num, title, _desc, is_paid) in enumerate(EPLUS_STAGES):
+            r, c = divmod(idx, 2)
+            label = f"{title} [ПЛАТНЫЙ]" if is_paid else title
             ttk.Radiobutton(
-                row,
-                text=title,
+                steps_grid,
+                text=label,
                 variable=self.selected_step_var,
                 value=step_num,
-            ).pack(side=tk.LEFT)
-            tag = " [ПЛАТНЫЙ ЭТАП]" if is_paid else ""
-            ttk.Label(row, text=f"— {desc}{tag}", style="Subtitle.TLabel").pack(side=tk.LEFT, padx=(8, 0))
+            ).grid(row=r, column=c, sticky="w", padx=(0, 24), pady=2)
 
         self.btn_eplus_run = ttk.Button(
             stages_frame,
             text="Запустить выбранный шаг",
             command=lambda: self._run_eplus_step(self.selected_step_var.get()),
         )
-        self.btn_eplus_run.pack(anchor=tk.W, pady=(8, 0))
+        self.btn_eplus_run.pack(anchor=tk.W, pady=(6, 0))
 
         # Dedicated ePlus Results section
         results_frame = ttk.LabelFrame(container, text="Результаты (ePlus)", padding=8)
@@ -385,22 +373,18 @@ class UnifiedApp:
 
         res_table_frame = ttk.Frame(results_frame)
         res_table_frame.pack(fill=tk.BOTH, expand=True)
-        e_cols = ("offer_id", "s1", "micros", "s2", "period", "s3", "status")
-        self.eplus_tree = ttk.Treeview(res_table_frame, columns=e_cols, show="headings", height=5, selectmode="browse")
+        e_cols = ("offer_id", "micros", "period", "status")
+        self.eplus_tree = ttk.Treeview(res_table_frame, columns=e_cols, show="headings", height=6, selectmode="browse")
         e_headings = {
-            "offer_id": ("Offer ID", 180),
-            "micros": ("Цена (micros)", 110),
-            "period": ("Срок", 90),
-            "status": ("Статус", 180),
+            "offer_id": ("Offer ID", 210),
+            "micros": ("| Цена (micros)", 130),
+            "period": ("| Срок", 100),
+            "status": ("| Статус", 240),
         }
         for col in e_cols:
-            if col.startswith("s"):
-                self.eplus_tree.heading(col, text="|", anchor=tk.CENTER)
-                self.eplus_tree.column(col, width=14, minwidth=14, stretch=False, anchor=tk.CENTER)
-            else:
-                title, width = e_headings[col]
-                self.eplus_tree.heading(col, text=title, anchor=tk.W)
-                self.eplus_tree.column(col, width=width, minwidth=width, stretch=False, anchor=tk.W)
+            title, width = e_headings[col]
+            self.eplus_tree.heading(col, text=title, anchor=tk.W)
+            self.eplus_tree.column(col, width=width, minwidth=width, stretch=(col == "status"), anchor=tk.W)
         self.eplus_tree.tag_configure("odd", background="#ffffff")
         self.eplus_tree.tag_configure("even", background="#f3f4f6")
 
@@ -493,16 +477,13 @@ class UnifiedApp:
         self.card_cvv_var = tk.StringVar()
 
         ttk.Label(form, text="Номер карты:").grid(row=0, column=0, sticky="w", padx=(0, 6))
-        ttk.Entry(form, textvariable=self.card_num_var, width=22, show="•").grid(row=0, column=1, padx=(0, 4))
-        ttk.Button(form, text="Вставить", command=lambda: self._paste_into_var(self.card_num_var)).grid(row=0, column=2, padx=(0, 12))
+        ttk.Entry(form, textvariable=self.card_num_var, width=24, show="•").grid(row=0, column=1, padx=(0, 16))
 
-        ttk.Label(form, text="Срок (MMYY):").grid(row=0, column=3, sticky="w", padx=(0, 6))
-        ttk.Entry(form, textvariable=self.card_exp_var, width=8).grid(row=0, column=4, padx=(0, 4))
-        ttk.Button(form, text="Вставить", command=lambda: self._paste_into_var(self.card_exp_var)).grid(row=0, column=5, padx=(0, 12))
+        ttk.Label(form, text="Срок (MMYY):").grid(row=0, column=2, sticky="w", padx=(0, 6))
+        ttk.Entry(form, textvariable=self.card_exp_var, width=8).grid(row=0, column=3, padx=(0, 16))
 
-        ttk.Label(form, text="CVV:").grid(row=0, column=6, sticky="w", padx=(0, 6))
-        ttk.Entry(form, textvariable=self.card_cvv_var, width=6, show="•").grid(row=0, column=7, padx=(0, 4))
-        ttk.Button(form, text="Вставить", command=lambda: self._paste_into_var(self.card_cvv_var)).grid(row=0, column=8)
+        ttk.Label(form, text="CVV:").grid(row=0, column=4, sticky="w", padx=(0, 6))
+        ttk.Entry(form, textvariable=self.card_cvv_var, width=6, show="•").grid(row=0, column=5)
 
         act = ttk.Frame(autofill)
         act.pack(fill=tk.X)
@@ -521,12 +502,6 @@ class UnifiedApp:
         self.card_auth_status_var = tk.StringVar(value="")
         self.card_auth_status_lbl = ttk.Label(auth_box, textvariable=self.card_auth_status_var, style="Subtitle.TLabel")
         self.card_auth_status_lbl.pack(side=tk.LEFT)
-
-    def _paste_into_var(self, var: tk.StringVar) -> None:
-        try:
-            var.set(self.root.clipboard_get().strip())
-        except tk.TclError:
-            pass
 
     def _clear_card_fields(self) -> None:
         self.card_num_var.set("")
@@ -948,13 +923,13 @@ class UnifiedApp:
                 iid=str(idx - 1),
                 tags=(row_tag,),
                 values=(
-                    idx, "|",
-                    row.get("plan", ""), "|",
-                    row.get("kind", ""), "|",
-                    row.get("ui_price", ""), "|",
-                    row.get("ui_time", ""), "|",
-                    row.get("ui_renew", ""), "|",
-                    sku_label,
+                    idx,
+                    f"| {row.get('plan', '')}",
+                    f"| {row.get('kind', '')}",
+                    f"| {row.get('ui_price', '')}",
+                    f"| {row.get('ui_time', '')}",
+                    f"| {row.get('ui_renew', '')}",
+                    f"| {sku_label}",
                 ),
             )
         self.catalog_count_var.set(f"Показано: {len(self.filtered_rows)} из {len(self.catalog_rows)}")
@@ -1040,10 +1015,10 @@ class UnifiedApp:
                     tk.END,
                     tags=(tag,),
                     values=(
-                        offer["offer_id"], "|",
-                        offer["micros"], "|",
-                        offer["period"], "|",
-                        offer["status"],
+                        offer["offer_id"],
+                        f"| {offer['micros']}",
+                        f"| {offer['period']}",
+                        f"| {offer['status']}",
                     ),
                 )
 
