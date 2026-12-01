@@ -569,16 +569,15 @@ class UnifiedApp:
                 str(EPLUS_RUNNER),
                 "--step",
                 str(step),
-                "--confirm-checkout",
-                "--confirm-paid-stage",
+                "--confirmed",
             ]
             if step in (3, 4, 5):
-                cmd.append("--confirm-existing-plan")
+                cmd.append("--active-confirmed")
         else:
             cmd = [self.eplus_python, str(EPLUS_RUNNER), "--step", str(step)]
 
         if self.current_serial:
-            cmd.extend(["--serial", self.current_serial])
+            cmd.extend(["--expected-device", self.current_serial])
 
         self._run_subprocess(cmd, ROOT_DIR / "eplus_engine", f"ePlus Шаг {step}")
 
