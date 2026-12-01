@@ -414,6 +414,11 @@
       "catalog_seen": true
     },
     {
+      "id": "g1.2tb.ai.3months_eft.2",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
       "id": "g1.2tb.ai.3months_ip_50p",
       "label": "Google AI Pro (5 TB)",
       "catalog_seen": true
