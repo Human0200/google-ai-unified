@@ -88,6 +88,7 @@ class UnifiedApp:
         self.console_text: scrolledtext.ScrolledText | None = None
 
         self._setup_styles()
+        self._enable_clipboard_shortcuts()
         self._build_ui()
         self._refresh_adb_status()
         self._poll_queue()
@@ -103,6 +104,50 @@ class UnifiedApp:
         style.configure("Warn.TLabel", foreground="#b45309", font=("Helvetica Neue", 11, "bold"))
         style.configure("StatusOk.TLabel", foreground="#15803d", font=("Helvetica Neue", 11, "bold"))
         style.configure("StatusErr.TLabel", foreground="#b91c1c", font=("Helvetica Neue", 11, "bold"))
+
+    def _enable_clipboard_shortcuts(self) -> None:
+        """Ensure Cmd+V/C/X/A and right-click Paste work in ttk.Entry even on Russian layout."""
+        def paste_widget(widget: tk.Widget) -> str:
+            try:
+                text = self.root.clipboard_get()
+            except tk.TclError:
+                return "break"
+            if isinstance(widget, (tk.Entry, ttk.Entry)):
+                try:
+                    if widget.selection_present():
+                        widget.delete(tk.SEL_FIRST, tk.SEL_LAST)
+                except tk.TclError:
+                    pass
+                widget.insert(tk.INSERT, text)
+                return "break"
+            return ""
+
+        def on_cmd_key(event: tk.Event) -> str | None:
+            # macOS physical keycodes: V=9 (or 118), C=8, X=7, A=0
+            ks = (event.keysym or "").lower()
+            kc = getattr(event, "keycode", -1)
+            w = event.widget
+            if ks in ("v", "cyrillic_em") or kc in (9, 589833):
+                return paste_widget(w)
+            if ks in ("a", "cyrillic_ef") or kc in (0,):
+                if isinstance(w, (tk.Entry, ttk.Entry)):
+                    w.selection_range(0, tk.END)
+                    return "break"
+            return None
+
+        menu = tk.Menu(self.root, tearoff=0)
+        menu.add_command(label="Вставить", command=lambda: paste_widget(self.root.focus_get() or self.root))
+
+        def show_menu(event: tk.Event) -> None:
+            event.widget.focus_set()
+            menu.tk_popup(event.x_root, event.y_root)
+
+        for cls in ("TEntry", "Entry"):
+            self.root.bind_class(cls, "<Command-v>", lambda e: paste_widget(e.widget))
+            self.root.bind_class(cls, "<Command-V>", lambda e: paste_widget(e.widget))
+            self.root.bind_class(cls, "<Command-KeyPress>", on_cmd_key)
+            self.root.bind_class(cls, "<Button-2>", show_menu)
+            self.root.bind_class(cls, "<Button-3>", show_menu)
 
     def _build_ui(self) -> None:
         main = ttk.Frame(self.root, padding=12)
@@ -411,18 +456,27 @@ class UnifiedApp:
         self.card_cvv_var = tk.StringVar()
 
         ttk.Label(form, text="Номер карты:").grid(row=0, column=0, sticky="w", padx=(0, 6))
-        ttk.Entry(form, textvariable=self.card_num_var, width=24, show="•").grid(row=0, column=1, padx=(0, 14))
+        ttk.Entry(form, textvariable=self.card_num_var, width=22, show="•").grid(row=0, column=1, padx=(0, 4))
+        ttk.Button(form, text="Вставить", command=lambda: self._paste_into_var(self.card_num_var)).grid(row=0, column=2, padx=(0, 12))
 
-        ttk.Label(form, text="Срок (MMYY):").grid(row=0, column=2, sticky="w", padx=(0, 6))
-        ttk.Entry(form, textvariable=self.card_exp_var, width=8).grid(row=0, column=3, padx=(0, 14))
+        ttk.Label(form, text="Срок (MMYY):").grid(row=0, column=3, sticky="w", padx=(0, 6))
+        ttk.Entry(form, textvariable=self.card_exp_var, width=8).grid(row=0, column=4, padx=(0, 4))
+        ttk.Button(form, text="Вставить", command=lambda: self._paste_into_var(self.card_exp_var)).grid(row=0, column=5, padx=(0, 12))
 
-        ttk.Label(form, text="CVV:").grid(row=0, column=4, sticky="w", padx=(0, 6))
-        ttk.Entry(form, textvariable=self.card_cvv_var, width=6, show="•").grid(row=0, column=5)
+        ttk.Label(form, text="CVV:").grid(row=0, column=6, sticky="w", padx=(0, 6))
+        ttk.Entry(form, textvariable=self.card_cvv_var, width=6, show="•").grid(row=0, column=7, padx=(0, 4))
+        ttk.Button(form, text="Вставить", command=lambda: self._paste_into_var(self.card_cvv_var)).grid(row=0, column=8)
 
         act = ttk.Frame(autofill)
         act.pack(fill=tk.X)
         ttk.Button(act, text="Заполнить в эмуляторе", command=self._autofill_card_in_emulator).pack(side=tk.LEFT, padx=(0, 8))
         ttk.Button(act, text="Очистить поля", command=self._clear_card_fields).pack(side=tk.LEFT)
+
+    def _paste_into_var(self, var: tk.StringVar) -> None:
+        try:
+            var.set(self.root.clipboard_get().strip())
+        except tk.TclError:
+            pass
 
     def _clear_card_fields(self) -> None:
         self.card_num_var.set("")
