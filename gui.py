@@ -566,17 +566,38 @@ class UnifiedApp:
                         check=True,
                         timeout=8,
                     )
-                    self.log_queue.put(("log", "[Оплата] Открыты способы оплаты в Play Store, жду экран…\n"))
-                    time.sleep(2.5)
+                    self.log_queue.put(("log", "[Оплата] Открыты способы оплаты в Play Store, жду загрузку экрана…\n"))
+                    nodes = []
+                    for _ in range(10):
+                        time.sleep(1.0)
+                        nodes = dump_nodes()
+                        if any(
+                            "add credit or debit card" in (n.attrib.get("text") or "").lower()
+                            or "добавить банковскую карту" in (n.attrib.get("text") or "").lower()
+                            for n in nodes
+                        ) or len([
+                            n for n in nodes
+                            if any(cls in (n.attrib.get("class") or "") for cls in ("EditText", "AutoCompleteTextView"))
+                            and n.attrib.get("enabled") == "true"
+                        ]) >= 3:
+                            break
+                else:
+                    nodes = dump_nodes()
 
-                nodes = dump_nodes()
-                # If "Add credit or debit card" button is visible, tap it first
+                # If "Add credit or debit card" button is visible, tap it and wait for fields
                 for node in nodes:
                     txt = (node.attrib.get("text") or "").lower()
                     if "add credit or debit card" in txt or "добавить банковскую карту" in txt:
                         if tap_bounds(node.attrib.get("bounds", "")):
-                            time.sleep(1.5)
-                            nodes = dump_nodes()
+                            for _ in range(6):
+                                time.sleep(0.8)
+                                nodes = dump_nodes()
+                                if len([
+                                    n for n in nodes
+                                    if any(cls in (n.attrib.get("class") or "") for cls in ("EditText", "AutoCompleteTextView"))
+                                    and n.attrib.get("enabled") == "true"
+                                ]) >= 3:
+                                    break
                         break
 
                 edit_fields = [
