@@ -362,11 +362,13 @@ class UnifiedApp:
         self.eplus_account_var = tk.StringVar(value="Аккаунт: —")
         self.eplus_offer_var = tk.StringVar(value="Выбранный оффер: —")
         self.eplus_warn_var = tk.StringVar(value="")
+        self.eplus_next_var = tk.StringVar(value="")
 
         ttk.Label(summary_grid, textvariable=self.eplus_device_var).grid(row=0, column=0, sticky="w", padx=(0, 16))
         ttk.Label(summary_grid, textvariable=self.eplus_account_var).grid(row=0, column=1, sticky="w", padx=(0, 16))
         ttk.Label(summary_grid, textvariable=self.eplus_offer_var, style="StatusOk.TLabel").grid(row=0, column=2, sticky="w")
-        ttk.Label(results_frame, textvariable=self.eplus_warn_var, style="Warn.TLabel").pack(anchor=tk.W, pady=(0, 4))
+        ttk.Label(results_frame, textvariable=self.eplus_warn_var, style="Warn.TLabel").pack(anchor=tk.W, pady=(0, 2))
+        ttk.Label(results_frame, textvariable=self.eplus_next_var, style="StatusOk.TLabel", wraplength=920).pack(anchor=tk.W, pady=(0, 4))
 
         res_table_frame = ttk.Frame(results_frame)
         res_table_frame.pack(fill=tk.BOTH, expand=True)
@@ -972,6 +974,7 @@ class UnifiedApp:
         self.eplus_account_var.set(f"Аккаунт: {parsed['account']}")
         self.eplus_offer_var.set(f"Выбранный оффер: {parsed['selected_offer']}")
         self.eplus_warn_var.set(parsed["warning"])
+        self.eplus_next_var.set(parsed["next_step"])
         for item in self.eplus_tree.get_children():
             self.eplus_tree.delete(item)
         for idx, offer in enumerate(parsed["offers"], 1):

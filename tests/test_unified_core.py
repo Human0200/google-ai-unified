@@ -65,6 +65,7 @@ class UnifiedCoreTests(unittest.TestCase):
         self.assertEqual(len(parsed["offers"]), 2)
         self.assertEqual(parsed["offers"][0]["status"], "Пробный (0)")
         self.assertEqual(parsed["offers"][1]["status"], "Платный / базовый")
+        self.assertIn("Шагу 2", parsed["next_step"])
 
     def test_normalize_card_fields(self) -> None:
         self.assertEqual(

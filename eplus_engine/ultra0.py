@@ -753,6 +753,12 @@ def current_play_account() -> str:
         warn("Cannot inspect Play Store UI. Open Play Store, tap the profile icon, and retry.")
         return ""
 
+    # If Play Store was left on a sub-screen (e.g. Payment methods), bring its root screen forward.
+    if "Signed in as" not in xml and not any(is_account_settings(n["desc"]) for n in nodes(xml)):
+        sh("shell", f"am start -f 0x14000000 -n {VENDING}/com.google.android.finsky.activities.MainActivity", timeout=25)
+        time.sleep(2.5)
+        xml = ui_xml()
+
     opened_profile = False
     profile_nodes = list(nodes(xml))
     active = set()

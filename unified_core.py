@@ -121,6 +121,7 @@ def parse_eplus_output(log_text: str) -> dict[str, Any]:
         "account": "—",
         "selected_offer": "—",
         "warning": "",
+        "next_step": "",
         "offers": [],
     }
     seen_offers: set[tuple[str, str, str]] = set()
@@ -152,6 +153,24 @@ def parse_eplus_output(log_text: str) -> dict[str, Any]:
                             "status": "Пробный (0)" if is_free else "Платный / базовый",
                         }
                     )
+    free_offers = [o for o in info["offers"] if o["status"] == "Пробный (0)"]
+    if free_offers:
+        sel = info["selected_offer"] if info["selected_offer"] != "—" else free_offers[0]["offer_id"]
+        if info["account"] in ("—", "current@device") or info["warning"]:
+            info["next_step"] = (
+                f"Что делать дальше: найден пробный оффер {sel} (0). "
+                "Убедитесь, что в Play Store выбран нужный аккаунт, повторите Шаг 1 для фиксации email и переходите к Шагу 2."
+            )
+        else:
+            info["next_step"] = (
+                f"Что делать дальше: найден пробный оффер {sel} (0) для {info['account']}. "
+                "Можно переходить к Шагу 2 (а затем после проверки в Play Store — к Шагам 3 и 4)."
+            )
+    elif info["offers"]:
+        info["next_step"] = (
+            "Что делать дальше: пробных офферов с ценой 0 не найдено (только платный тариф). "
+            "Смените аккаунт/регион в Play Store и повторите Шаг 1."
+        )
     return info
 
 
