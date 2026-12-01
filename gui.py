@@ -222,13 +222,13 @@ class UnifiedApp:
         )
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", selectmode="browse")
         headings = {
-            "num": ("№", 45, True),
-            "plan": ("Подписка", 160, True),
-            "kind": ("Тип", 90, True),
-            "price": ("Цена", 120, True),
-            "time": ("Срок", 110, True),
-            "renew": ("Далее", 120, True),
-            "sku": ("SKU / Offer", 280, True),
+            "num": ("№", 34, False),
+            "plan": ("Подписка", 120, False),
+            "kind": ("Тип", 80, False),
+            "price": ("Цена", 85, False),
+            "time": ("Срок", 80, False),
+            "renew": ("Далее", 105, False),
+            "sku": ("SKU / Offer", 380, False),
         }
         for col in columns:
             if col.startswith("s"):
@@ -237,15 +237,19 @@ class UnifiedApp:
             else:
                 title, width, stretch = headings[col]
                 self.tree.heading(col, text=title, anchor=tk.W)
-                self.tree.column(col, width=width, stretch=stretch, anchor=tk.W)
+                self.tree.column(col, width=width, minwidth=width, stretch=stretch, anchor=tk.W)
 
         self.tree.tag_configure("odd", background="#ffffff")
         self.tree.tag_configure("even", background="#f3f4f6")
 
         vsb = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.tree.yview)
-        self.tree.configure(yscrollcommand=vsb.set)
-        self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        vsb.pack(side=tk.RIGHT, fill=tk.Y)
+        hsb = ttk.Scrollbar(table_frame, orient=tk.HORIZONTAL, command=self.tree.xview)
+        self.tree.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        table_frame.rowconfigure(0, weight=1)
+        table_frame.columnconfigure(0, weight=1)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        vsb.grid(row=0, column=1, sticky="ns")
+        hsb.grid(row=1, column=0, sticky="ew")
 
         # Bottom action bar
         action_bar = ttk.Frame(self.tab_catalog)
