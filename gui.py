@@ -630,6 +630,8 @@ class UnifiedApp:
             "-d",
             url,
         ]
+        if url.startswith("https://play.google.com/"):
+            cmd.extend(["-p", "com.android.vending"])
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
             out = (proc.stdout + proc.stderr).strip()
