@@ -37,16 +37,8 @@ def find_adb_executable() -> str:
 
 
 def find_eplus_python() -> str:
-    """Find Python environment with frida 16.5.9 for ePlus engine."""
-    candidates = [
-        ROOT_DIR / ".venv-eplus" / "bin" / "python",
-        ROOT_DIR.parent / "google-ai" / ".venv" / "bin" / "python",
-        Path(sys.executable),
-    ]
-    for candidate in candidates:
-        if candidate.exists():
-            return str(candidate)
-    return sys.executable
+    """Use the same unified Python environment (with shared Frida) as catalog engine."""
+    return find_catalog_python()
 
 
 def find_catalog_python() -> str:
@@ -287,7 +279,7 @@ class UnifiedApp:
             "price": ("Цена", 85, False),
             "time": ("Срок", 80, False),
             "renew": ("Далее", 105, False),
-            "sku": ("SKU / Offer", 380, False),
+            "sku": ("SKU / Offer", 320, True),
         }
         for col in columns:
             if col.startswith("s"):
@@ -324,8 +316,19 @@ class UnifiedApp:
         self.btn_open_offer.pack(side=tk.RIGHT)
 
     def _build_eplus_tab(self) -> None:
-        quick = ttk.LabelFrame(self.tab_eplus, text="Безопасная проверка (без оплаты)", padding=10)
-        quick.pack(fill=tk.X, pady=(0, 10))
+        canvas = tk.Canvas(self.tab_eplus, highlightthickness=0, bd=0)
+        vsb = ttk.Scrollbar(self.tab_eplus, orient=tk.VERTICAL, command=canvas.yview)
+        canvas.configure(yscrollcommand=vsb.set)
+        vsb.pack(side=tk.RIGHT, fill=tk.Y)
+        canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        container = ttk.Frame(canvas, padding=(0, 0, 6, 6))
+        win_id = canvas.create_window((0, 0), window=container, anchor="nw")
+        container.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(win_id, width=e.width))
+
+        quick = ttk.LabelFrame(container, text="Безопасная проверка (без оплаты)", padding=8)
+        quick.pack(fill=tk.X, pady=(0, 6))
 
         self.btn_eplus_step0 = ttk.Button(
             quick,
@@ -341,13 +344,13 @@ class UnifiedApp:
         )
         self.btn_eplus_step1.pack(side=tk.LEFT)
 
-        stages_frame = ttk.LabelFrame(self.tab_eplus, text="Выбор шага (Шаги 2–5 могут списать средства)", padding=8)
+        stages_frame = ttk.LabelFrame(container, text="Выбор шага (Шаги 2–5 могут списать средства)", padding=8)
         stages_frame.pack(fill=tk.X)
 
         self.selected_step_var = tk.IntVar(value=1)
         for step_num, title, desc, is_paid in EPLUS_STAGES:
             row = ttk.Frame(stages_frame)
-            row.pack(fill=tk.X, pady=3)
+            row.pack(fill=tk.X, pady=1)
             ttk.Radiobutton(
                 row,
                 text=title,
@@ -362,11 +365,11 @@ class UnifiedApp:
             text="Запустить выбранный шаг",
             command=lambda: self._run_eplus_step(self.selected_step_var.get()),
         )
-        self.btn_eplus_run.pack(anchor=tk.W, pady=(10, 0))
+        self.btn_eplus_run.pack(anchor=tk.W, pady=(8, 0))
 
         # Dedicated ePlus Results section
-        results_frame = ttk.LabelFrame(self.tab_eplus, text="Результаты (ePlus)", padding=8)
-        results_frame.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
+        results_frame = ttk.LabelFrame(container, text="Результаты (ePlus)", padding=8)
+        results_frame.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
 
         summary_grid = ttk.Frame(results_frame)
         summary_grid.pack(fill=tk.X, pady=(0, 6))

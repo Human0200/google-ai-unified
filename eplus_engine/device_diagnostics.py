@@ -18,7 +18,7 @@ import sys
 from device_selector import online_serials, prefer_alias, same_boot_transports
 
 
-FRIDA_REQUIRED = "16.5.9"
+FRIDA_REQUIRED = "17.27.4"
 ANDROID_16_SDK = 36
 GOOGLE_ONE = "com.google.android.apps.subscriptions.red"
 GOOGLE_PLAY = "com.android.vending"

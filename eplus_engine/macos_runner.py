@@ -27,7 +27,7 @@ from device_selector import auto_select_device, online_serials
 from tui_core import MESSAGES, offer_explorer_lines, read_fresh_report
 
 ROOT = Path(__file__).resolve().parent
-FRIDA_REQUIRED = "16.5.9"
+FRIDA_REQUIRED = "17.27.4"
 REPORT_DIR = ROOT / "ultra0-report"
 LINUX_WORKDIR = "EPLUS_LINUX_STAGE_WORKDIR"
 CHECKOUT_PRODUCT = "g1.2tb.ai.subs_variant"

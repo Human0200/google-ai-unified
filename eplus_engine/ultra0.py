@@ -92,7 +92,7 @@ PRODUCT = "g1.play.20tb"                            # Ultra 5x / 20TB
 OFFER = "eft-12month"                               # Historical promotional offer ID
 MODULE_REMOTE = "/data/local/tmp/module_521.apk"
 FRIDA_REMOTE = "/data/local/tmp/frida-server"
-FRIDA_REQUIRED = "16.5.9"
+FRIDA_REQUIRED = "17.27.4"
 REPORT_DIR = Path("ultra0-report")
 
 def report_filename(email: str) -> str:
