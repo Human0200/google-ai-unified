@@ -565,7 +565,8 @@ class UnifiedApp:
 
                 edit_fields = [
                     n for n in nodes
-                    if "EditText" in (n.attrib.get("class") or "") and n.attrib.get("enabled") == "true"
+                    if any(cls in (n.attrib.get("class") or "") for cls in ("EditText", "AutoCompleteTextView"))
+                    and n.attrib.get("enabled") == "true"
                 ]
                 if len(edit_fields) < 3:
                     self.log_queue.put((
