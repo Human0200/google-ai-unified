@@ -147,9 +147,12 @@ class UnifiedApp:
             style="Warn.TLabel",
         ).pack(anchor=tk.W, pady=(0, 8))
 
-        # Tabs
-        self.notebook = ttk.Notebook(main)
-        self.notebook.pack(fill=tk.BOTH, expand=True)
+        # Split view: Tabs (top) + Live Log (bottom, always visible)
+        paned = ttk.PanedWindow(main, orient=tk.VERTICAL)
+        paned.pack(fill=tk.BOTH, expand=True)
+
+        self.notebook = ttk.Notebook(paned)
+        paned.add(self.notebook, weight=3)
 
         self.tab_catalog = ttk.Frame(self.notebook, padding=10)
         self.tab_eplus = ttk.Frame(self.notebook, padding=10)
@@ -160,8 +163,8 @@ class UnifiedApp:
         self._build_eplus_tab()
 
         # Live log
-        log_frame = ttk.LabelFrame(main, text="Журнал выполнения", padding=6)
-        log_frame.pack(fill=tk.BOTH, expand=False, pady=(8, 0))
+        log_frame = ttk.LabelFrame(paned, text="Журнал выполнения", padding=6)
+        paned.add(log_frame, weight=1)
 
         log_controls = ttk.Frame(log_frame)
         log_controls.pack(fill=tk.X, pady=(0, 4))
