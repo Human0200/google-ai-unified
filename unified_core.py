@@ -155,16 +155,23 @@ def parse_eplus_output(log_text: str) -> dict[str, Any]:
                     )
     free_offers = [o for o in info["offers"] if o["status"] == "Пробный (0)"]
     if free_offers:
-        sel = info["selected_offer"] if info["selected_offer"] != "—" else free_offers[0]["offer_id"]
-        if info["account"] in ("—", "current@device") or info["warning"]:
+        has_6m = any(o["offer_id"].startswith("6months-eft") for o in free_offers)
+        acc_note = (
+            "Убедитесь, что в Play Store выбран нужный аккаунт. "
+            if info["account"] in ("—", "current@device") or info["warning"]
+            else f"Аккаунт: {info['account']}. "
+        )
+        if has_6m:
             info["next_step"] = (
-                f"Что делать дальше: найден пробный оффер {sel} (0). "
-                "Убедитесь, что в Play Store выбран нужный аккаунт, повторите Шаг 1 для фиксации email и переходите к Шагу 2."
+                f"Что делать дальше: {acc_note}"
+                "Если 12 мес. ещё не оформлены — запускайте Шаг 2. "
+                "Если 12-месячная подписка уже активна в Google Play — проверьте дату продления и переходите к Шагу 3 (+6 мес.)."
             )
         else:
+            sel = info["selected_offer"] if info["selected_offer"] != "—" else free_offers[0]["offer_id"]
             info["next_step"] = (
-                f"Что делать дальше: найден пробный оффер {sel} (0) для {info['account']}. "
-                "Можно переходить к Шагу 2 (а затем после проверки в Play Store — к Шагам 3 и 4)."
+                f"Что делать дальше: {acc_note}найден пробный оффер {sel} (0). "
+                "Проверьте условия в Google Play и переходите к следующему шагу."
             )
     elif info["offers"]:
         info["next_step"] = (
