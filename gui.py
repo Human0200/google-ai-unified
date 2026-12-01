@@ -82,6 +82,8 @@ class UnifiedApp:
 
         self.catalog_rows: list[dict] = []
         self.filtered_rows: list[dict] = []
+        self.console_window: tk.Toplevel | None = None
+        self.console_text: scrolledtext.ScrolledText | None = None
 
         self._setup_styles()
         self._build_ui()
@@ -166,7 +168,9 @@ class UnifiedApp:
         ttk.Label(log_controls, textvariable=self.busy_var).pack(side=tk.LEFT)
         self.stop_btn = ttk.Button(log_controls, text="Остановить", command=self._stop_active, state=tk.DISABLED)
         self.stop_btn.pack(side=tk.RIGHT, padx=(6, 0))
-        ttk.Button(log_controls, text="Очистить лог", command=self._clear_log).pack(side=tk.RIGHT)
+        ttk.Button(log_controls, text="Очистить лог", command=self._clear_log).pack(side=tk.RIGHT, padx=(6, 0))
+        ttk.Button(log_controls, text="Скопировать консоль", command=self._copy_log).pack(side=tk.RIGHT, padx=(6, 0))
+        ttk.Button(log_controls, text="Отдельное окно", command=self._open_console_window).pack(side=tk.RIGHT)
 
         self.log_text = scrolledtext.ScrolledText(log_frame, height=8, wrap=tk.WORD, font=("Menlo", 11))
         self.log_text.pack(fill=tk.BOTH, expand=True)
@@ -306,15 +310,61 @@ class UnifiedApp:
         self.btn_eplus_run.pack(anchor=tk.W, pady=(12, 0))
 
     def _append_log(self, text: str) -> None:
-        self.log_text.configure(state=tk.NORMAL)
-        self.log_text.insert(tk.END, text)
-        self.log_text.see(tk.END)
-        self.log_text.configure(state=tk.DISABLED)
+        for widget in (self.log_text, self.console_text):
+            if widget is not None and widget.winfo_exists():
+                widget.configure(state=tk.NORMAL)
+                widget.insert(tk.END, text)
+                widget.see(tk.END)
+                widget.configure(state=tk.DISABLED)
 
     def _clear_log(self) -> None:
-        self.log_text.configure(state=tk.NORMAL)
-        self.log_text.delete("1.0", tk.END)
-        self.log_text.configure(state=tk.DISABLED)
+        for widget in (self.log_text, self.console_text):
+            if widget is not None and widget.winfo_exists():
+                widget.configure(state=tk.NORMAL)
+                widget.delete("1.0", tk.END)
+                widget.configure(state=tk.DISABLED)
+
+    def _copy_log(self) -> None:
+        content = self.log_text.get("1.0", tk.END).rstrip("\n")
+        self.root.clipboard_clear()
+        self.root.clipboard_append(content)
+        self.root.update_idletasks()
+        self.busy_var.set("Консоль скопирована в буфер обмена")
+
+    def _open_console_window(self) -> None:
+        if self.console_window is not None and self.console_window.winfo_exists():
+            self.console_window.lift()
+            self.console_window.focus_force()
+            return
+
+        win = tk.Toplevel(self.root)
+        win.title("Консоль выполнения — Google AI Unified Toolkit")
+        win.geometry("920x560")
+        win.minsize(640, 360)
+
+        top = ttk.Frame(win, padding=(10, 8, 10, 4))
+        top.pack(fill=tk.X)
+        ttk.Button(top, text="Скопировать консоль", command=self._copy_log).pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Button(top, text="Очистить", command=self._clear_log).pack(side=tk.LEFT)
+
+        body = ttk.Frame(win, padding=(10, 4, 10, 10))
+        body.pack(fill=tk.BOTH, expand=True)
+        txt = scrolledtext.ScrolledText(body, wrap=tk.WORD, font=("Menlo", 11))
+        txt.pack(fill=tk.BOTH, expand=True)
+        existing = self.log_text.get("1.0", tk.END)
+        txt.insert(tk.END, existing)
+        txt.see(tk.END)
+        txt.configure(state=tk.DISABLED)
+
+        self.console_window = win
+        self.console_text = txt
+
+        def on_close() -> None:
+            self.console_text = None
+            self.console_window = None
+            win.destroy()
+
+        win.protocol("WM_DELETE_WINDOW", on_close)
 
     def _set_busy(self, busy: bool, label: str = "Готово") -> None:
         self.is_busy = busy
