@@ -495,6 +495,19 @@ class UnifiedApp:
         ttk.Button(act, text="Заполнить в эмуляторе", command=self._autofill_card_in_emulator).pack(side=tk.LEFT, padx=(0, 8))
         ttk.Button(act, text="Очистить поля", command=self._clear_card_fields).pack(side=tk.LEFT)
 
+        auth_box = ttk.LabelFrame(self.tab_payment, text="Быстрая авторизация карты", padding=12)
+        auth_box.pack(fill=tk.X, pady=(10, 0))
+
+        ttk.Button(
+            auth_box,
+            text="Авторизовать карту",
+            command=self._authorize_card_sequence,
+        ).pack(side=tk.LEFT, padx=(0, 14))
+
+        self.card_auth_status_var = tk.StringVar(value="")
+        self.card_auth_status_lbl = ttk.Label(auth_box, textvariable=self.card_auth_status_var, style="Subtitle.TLabel")
+        self.card_auth_status_lbl.pack(side=tk.LEFT)
+
     def _paste_into_var(self, var: tk.StringVar) -> None:
         try:
             var.set(self.root.clipboard_get().strip())
@@ -507,6 +520,14 @@ class UnifiedApp:
         self.card_cvv_var.set("")
 
     def _autofill_card_in_emulator(self) -> None:
+        self._start_card_fill(open_payment_first=False)
+
+    def _authorize_card_sequence(self) -> None:
+        self.card_auth_status_var.set("Открытие способов оплаты и заполнение…")
+        self.card_auth_status_lbl.configure(style="Subtitle.TLabel")
+        self._start_card_fill(open_payment_first=True)
+
+    def _start_card_fill(self, open_payment_first: bool) -> None:
         self._refresh_adb_status()
         if not self.current_serial:
             messagebox.showwarning("Нет устройства", "Сначала подключите эмулятор по ADB.")
@@ -524,6 +545,12 @@ class UnifiedApp:
         serial = self.current_serial
         adb_exe = self.adb_exe
         self._append_log("[Оплата] Заполнение формы карты в эмуляторе…\n")
+
+        def set_auth_status(text: str, style_name: str) -> None:
+            self.root.after(0, lambda: (
+                self.card_auth_status_var.set(text),
+                self.card_auth_status_lbl.configure(style=style_name),
+            ))
 
         def worker() -> None:
             import re
@@ -553,6 +580,20 @@ class UnifiedApp:
                 return True
 
             try:
+                if open_payment_first:
+                    subprocess.run(
+                        [
+                            adb_exe, "-s", serial, "shell", "am", "start",
+                            "-a", "android.intent.action.VIEW",
+                            "-d", "https://play.google.com/store/account/paymentmethods",
+                            "-p", "com.android.vending",
+                        ],
+                        check=True,
+                        timeout=8,
+                    )
+                    self.log_queue.put(("log", "[Оплата] Открыты способы оплаты в Play Store, жду экран…\n"))
+                    time.sleep(2.5)
+
                 nodes = dump_nodes()
                 # If "Add credit or debit card" button is visible, tap it first
                 for node in nodes:
@@ -574,6 +615,8 @@ class UnifiedApp:
                         "[Оплата] Поля формы карты не найдены на экране эмулятора "
                         "(либо экран защищён FLAG_SECURE). Откройте «Add credit or debit card» вручную.\n",
                     ))
+                    if open_payment_first:
+                        set_auth_status("Форма карты не найдена — откройте вручную", "StatusErr.TLabel")
                     return
 
                 for field_node, value in zip(edit_fields[:3], (card, exp, cvv)):
@@ -587,8 +630,12 @@ class UnifiedApp:
                     "log",
                     "[Оплата] Поля заполнены. Проверьте данные в эмуляторе, нажмите Save card и пройдите 3D-Secure вручную.\n",
                 ))
+                if open_payment_first:
+                    set_auth_status("Пройдите 3D-Secure", "StatusOk.TLabel")
             except Exception as exc:
                 self.log_queue.put(("log", f"[Оплата] Ошибка автозаполнения: {exc}\n"))
+                if open_payment_first:
+                    set_auth_status(f"Ошибка: {exc}", "StatusErr.TLabel")
 
         threading.Thread(target=worker, daemon=True).start()
 
