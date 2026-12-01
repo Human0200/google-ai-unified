@@ -68,8 +68,8 @@ class UnifiedApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Google AI Unified Toolkit")
-        self.root.geometry("1080x760")
-        self.root.minsize(900, 620)
+        self.root.geometry("1120x820")
+        self.root.minsize(920, 640)
 
         WORK_DIR.mkdir(parents=True, exist_ok=True)
         self.adb_exe = find_adb_executable()
@@ -411,14 +411,26 @@ class UnifiedApp:
         e_hsb.grid(row=1, column=0, sticky="ew")
 
     def _build_payment_tab(self) -> None:
-        box = ttk.LabelFrame(self.tab_payment, text="Управление способами оплаты Google", padding=12)
-        box.pack(fill=tk.X, pady=(0, 10))
+        canvas = tk.Canvas(self.tab_payment, highlightthickness=0, bd=0)
+        vsb = ttk.Scrollbar(self.tab_payment, orient=tk.VERTICAL, command=canvas.yview)
+        canvas.configure(yscrollcommand=vsb.set)
+        vsb.pack(side=tk.RIGHT, fill=tk.Y)
+        canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        container = ttk.Frame(canvas, padding=(0, 0, 6, 6))
+        win_id = canvas.create_window((0, 0), window=container, anchor="nw")
+
+        container.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(win_id, width=e.width))
+
+        box = ttk.LabelFrame(container, text="Управление способами оплаты Google", padding=8)
+        box.pack(fill=tk.X, pady=(0, 6))
 
         ttk.Label(
             box,
-            text="Добавление и удаление карт выполняется безопасно через официальный интерфейс Google Play или Google Payments.",
+            text="Добавление и удаление карт выполняется через официальный интерфейс Google Play или Google Payments.",
             style="Subtitle.TLabel",
-        ).pack(anchor=tk.W, pady=(0, 12))
+        ).pack(anchor=tk.W, pady=(0, 8))
 
         btns = ttk.Frame(box)
         btns.pack(fill=tk.X)
@@ -430,7 +442,7 @@ class UnifiedApp:
                 "https://play.google.com/store/account/paymentmethods",
                 "Способы оплаты Play Store",
             ),
-        ).pack(side=tk.LEFT, padx=(0, 10))
+        ).grid(row=0, column=0, sticky="w", padx=(0, 8), pady=(0, 4))
 
         ttk.Button(
             btns,
@@ -439,7 +451,7 @@ class UnifiedApp:
                 "https://payments.google.com",
                 "payments.google.com",
             ),
-        ).pack(side=tk.LEFT, padx=(0, 10))
+        ).grid(row=0, column=1, sticky="w", padx=(0, 8), pady=(0, 4))
 
         ttk.Button(
             btns,
@@ -448,31 +460,30 @@ class UnifiedApp:
                 "https://payments.google.com/payments/home#paymentMethods",
                 "Отвязка карт (payments.google.com)",
             ),
-        ).pack(side=tk.LEFT, padx=(0, 10))
+        ).grid(row=1, column=0, sticky="w", padx=(0, 8))
 
         ttk.Button(
             btns,
             text="Аккаунты Google в Android",
             command=self._open_android_accounts_settings,
-        ).pack(side=tk.LEFT)
+        ).grid(row=1, column=1, sticky="w")
 
         autofill = ttk.LabelFrame(
-            self.tab_payment,
+            container,
             text="Быстрое заполнение формы карты (только в памяти, на диск не сохраняется)",
-            padding=12,
+            padding=8,
         )
-        autofill.pack(fill=tk.X)
+        autofill.pack(fill=tk.X, pady=(0, 6))
 
         ttk.Label(
             autofill,
-            text="Откройте экран «Add credit or debit card» (или оставьте экран «Add payment method» открытым). "
-                 "Кнопка введёт данные по полям; Save card и 3D-Secure выполняются вручную.",
+            text="Откройте экран «Add credit or debit card» (или «Add payment method»). Save card и 3D-Secure выполняются вручную.",
             style="Subtitle.TLabel",
             wraplength=860,
-        ).pack(anchor=tk.W, pady=(0, 10))
+        ).pack(anchor=tk.W, pady=(0, 6))
 
         form = ttk.Frame(autofill)
-        form.pack(fill=tk.X, pady=(0, 10))
+        form.pack(fill=tk.X, pady=(0, 6))
 
         self.card_num_var = tk.StringVar()
         self.card_exp_var = tk.StringVar()
@@ -495,8 +506,8 @@ class UnifiedApp:
         ttk.Button(act, text="Заполнить в эмуляторе", command=self._autofill_card_in_emulator).pack(side=tk.LEFT, padx=(0, 8))
         ttk.Button(act, text="Очистить поля", command=self._clear_card_fields).pack(side=tk.LEFT)
 
-        auth_box = ttk.LabelFrame(self.tab_payment, text="Быстрая авторизация карты", padding=12)
-        auth_box.pack(fill=tk.X, pady=(10, 0))
+        auth_box = ttk.LabelFrame(container, text="Быстрая авторизация карты", padding=8)
+        auth_box.pack(fill=tk.X)
 
         ttk.Button(
             auth_box,
