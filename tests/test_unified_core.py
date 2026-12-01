@@ -9,6 +9,7 @@ from unified_core import (
     format_period_ru,
     is_paid_eplus_step,
     parse_adb_devices,
+    parse_eplus_output,
 )
 
 
@@ -47,6 +48,22 @@ class UnifiedCoreTests(unittest.TestCase):
             ]
         }
         self.assertEqual(format_offer_summary(row), ("Free", "1 г.", "€21.99/мес."))
+
+    def test_parse_eplus_output(self) -> None:
+        sample = (
+            "Android 12 (SDK 32), ABI arm64-v8a\n"
+            "  Processing account: current@device\n"
+            "   offer 12months-eft → 0 (P1Y)\n"
+            "   offer null → 21990000 (P1M)\n"
+            "   Selected Google Play offer ID: 12months-eft\n"
+        )
+        parsed = parse_eplus_output(sample)
+        self.assertEqual(parsed["device"], "Android 12 (SDK 32), ABI arm64-v8a")
+        self.assertEqual(parsed["account"], "current@device")
+        self.assertEqual(parsed["selected_offer"], "12months-eft")
+        self.assertEqual(len(parsed["offers"]), 2)
+        self.assertEqual(parsed["offers"][0]["status"], "Пробный (0)")
+        self.assertEqual(parsed["offers"][1]["status"], "Платный / базовый")
 
 
 if __name__ == "__main__":

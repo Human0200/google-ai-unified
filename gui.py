@@ -19,6 +19,7 @@ from unified_core import (
     filter_catalog_rows,
     is_paid_eplus_step,
     parse_adb_devices,
+    parse_eplus_output,
 )
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -286,8 +287,8 @@ class UnifiedApp:
         )
         self.btn_eplus_step1.pack(side=tk.LEFT)
 
-        stages_frame = ttk.LabelFrame(self.tab_eplus, text="Выбор шага (Шаги 2–5 могут списать средства)", padding=10)
-        stages_frame.pack(fill=tk.BOTH, expand=True)
+        stages_frame = ttk.LabelFrame(self.tab_eplus, text="Выбор шага (Шаги 2–5 могут списать средства)", padding=8)
+        stages_frame.pack(fill=tk.X)
 
         self.selected_step_var = tk.IntVar(value=1)
         for step_num, title, desc, is_paid in EPLUS_STAGES:
@@ -307,7 +308,53 @@ class UnifiedApp:
             text="Запустить выбранный шаг",
             command=lambda: self._run_eplus_step(self.selected_step_var.get()),
         )
-        self.btn_eplus_run.pack(anchor=tk.W, pady=(12, 0))
+        self.btn_eplus_run.pack(anchor=tk.W, pady=(10, 0))
+
+        # Dedicated ePlus Results section
+        results_frame = ttk.LabelFrame(self.tab_eplus, text="Результаты (ePlus)", padding=8)
+        results_frame.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
+
+        summary_grid = ttk.Frame(results_frame)
+        summary_grid.pack(fill=tk.X, pady=(0, 6))
+        self.eplus_device_var = tk.StringVar(value="Устройство: —")
+        self.eplus_account_var = tk.StringVar(value="Аккаунт: —")
+        self.eplus_offer_var = tk.StringVar(value="Выбранный оффер: —")
+        self.eplus_warn_var = tk.StringVar(value="")
+
+        ttk.Label(summary_grid, textvariable=self.eplus_device_var).grid(row=0, column=0, sticky="w", padx=(0, 16))
+        ttk.Label(summary_grid, textvariable=self.eplus_account_var).grid(row=0, column=1, sticky="w", padx=(0, 16))
+        ttk.Label(summary_grid, textvariable=self.eplus_offer_var, style="StatusOk.TLabel").grid(row=0, column=2, sticky="w")
+        ttk.Label(results_frame, textvariable=self.eplus_warn_var, style="Warn.TLabel").pack(anchor=tk.W, pady=(0, 4))
+
+        res_table_frame = ttk.Frame(results_frame)
+        res_table_frame.pack(fill=tk.BOTH, expand=True)
+        e_cols = ("offer_id", "s1", "micros", "s2", "period", "s3", "status")
+        self.eplus_tree = ttk.Treeview(res_table_frame, columns=e_cols, show="headings", height=5, selectmode="browse")
+        e_headings = {
+            "offer_id": ("Offer ID", 180),
+            "micros": ("Цена (micros)", 110),
+            "period": ("Срок", 90),
+            "status": ("Статус", 180),
+        }
+        for col in e_cols:
+            if col.startswith("s"):
+                self.eplus_tree.heading(col, text="|", anchor=tk.CENTER)
+                self.eplus_tree.column(col, width=14, minwidth=14, stretch=False, anchor=tk.CENTER)
+            else:
+                title, width = e_headings[col]
+                self.eplus_tree.heading(col, text=title, anchor=tk.W)
+                self.eplus_tree.column(col, width=width, minwidth=width, stretch=False, anchor=tk.W)
+        self.eplus_tree.tag_configure("odd", background="#ffffff")
+        self.eplus_tree.tag_configure("even", background="#f3f4f6")
+
+        e_vsb = ttk.Scrollbar(res_table_frame, orient=tk.VERTICAL, command=self.eplus_tree.yview)
+        e_hsb = ttk.Scrollbar(res_table_frame, orient=tk.HORIZONTAL, command=self.eplus_tree.xview)
+        self.eplus_tree.configure(yscrollcommand=e_vsb.set, xscrollcommand=e_hsb.set)
+        res_table_frame.rowconfigure(0, weight=1)
+        res_table_frame.columnconfigure(0, weight=1)
+        self.eplus_tree.grid(row=0, column=0, sticky="nsew")
+        e_vsb.grid(row=0, column=1, sticky="ns")
+        e_hsb.grid(row=1, column=0, sticky="ew")
 
     def _append_log(self, text: str) -> None:
         for widget in (self.log_text, self.console_text):
@@ -448,9 +495,12 @@ class UnifiedApp:
                 )
                 self.active_proc = proc
                 assert proc.stdout is not None
+                collected: list[str] = []
                 for line in proc.stdout:
+                    collected.append(line)
                     self.log_queue.put(("log", line))
                 rc = proc.wait()
+                self._last_proc_output = "".join(collected)
                 self.log_queue.put(("done", (rc, on_done)))
             except Exception as exc:
                 self.log_queue.put(("log", f"Ошибка запуска: {exc}\n"))
@@ -629,7 +679,29 @@ class UnifiedApp:
         if self.current_serial:
             cmd.extend(["--expected-device", self.current_serial])
 
-        self._run_subprocess(cmd, ROOT_DIR / "eplus_engine", f"ePlus Шаг {step}")
+        def on_done(rc: int) -> None:
+            parsed = parse_eplus_output(getattr(self, "_last_proc_output", ""))
+            self.eplus_device_var.set(f"Устройство: {parsed['device']}")
+            self.eplus_account_var.set(f"Аккаунт: {parsed['account']}")
+            self.eplus_offer_var.set(f"Выбранный оффер: {parsed['selected_offer']}")
+            self.eplus_warn_var.set(parsed["warning"])
+            for item in self.eplus_tree.get_children():
+                self.eplus_tree.delete(item)
+            for idx, offer in enumerate(parsed["offers"], 1):
+                tag = "even" if idx % 2 == 0 else "odd"
+                self.eplus_tree.insert(
+                    "",
+                    tk.END,
+                    tags=(tag,),
+                    values=(
+                        offer["offer_id"], "|",
+                        offer["micros"], "|",
+                        offer["period"], "|",
+                        offer["status"],
+                    ),
+                )
+
+        self._run_subprocess(cmd, ROOT_DIR / "eplus_engine", f"ePlus Шаг {step}", on_done=on_done)
 
 
 def main() -> int:

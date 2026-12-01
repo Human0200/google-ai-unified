@@ -112,3 +112,44 @@ def format_offer_summary(row: dict[str, Any]) -> tuple[str, str, str]:
         renew_price = f"{renew_price}{renew_suffix}"
 
     return (intro_price, intro_time, renew_price)
+
+
+def parse_eplus_output(log_text: str) -> dict[str, Any]:
+    """Parse structured summary and offers from ePlus step stdout."""
+    info: dict[str, Any] = {
+        "device": "—",
+        "account": "—",
+        "selected_offer": "—",
+        "warning": "",
+        "offers": [],
+    }
+    seen_offers: set[tuple[str, str, str]] = set()
+    for raw_line in (log_text or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if line.startswith("Android ") and "SDK" in line:
+            info["device"] = line
+        elif line.startswith("Processing account:"):
+            info["account"] = line.split(":", 1)[1].strip()
+        elif line.startswith("Selected Google Play offer ID:"):
+            info["selected_offer"] = line.split(":", 1)[1].strip()
+        elif "Play account is not visible" in line or "account is unknown" in line:
+            info["warning"] = line.lstrip("⚠️✅ ").strip()
+        else:
+            m = re.match(r"^offer\s+(\S+)\s+→\s+(\d+)\s*\(([^)]*)\)", line)
+            if m:
+                offer_id, micros, period_code = m.group(1), m.group(2), m.group(3)
+                key = (offer_id, micros, period_code)
+                if key not in seen_offers:
+                    seen_offers.add(key)
+                    is_free = micros == "0" and offer_id.lower() != "null"
+                    info["offers"].append(
+                        {
+                            "offer_id": offer_id,
+                            "micros": micros,
+                            "period": format_period_ru(period_code) or period_code,
+                            "status": "Пробный (0)" if is_free else "Платный / базовый",
+                        }
+                    )
+    return info
