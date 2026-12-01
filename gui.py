@@ -211,20 +211,36 @@ class UnifiedApp:
         table_frame = ttk.Frame(self.tab_catalog)
         table_frame.pack(fill=tk.BOTH, expand=True)
 
-        columns = ("num", "plan", "kind", "price", "time", "renew", "sku")
+        columns = (
+            "num", "s1",
+            "plan", "s2",
+            "kind", "s3",
+            "price", "s4",
+            "time", "s5",
+            "renew", "s6",
+            "sku",
+        )
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings", selectmode="browse")
         headings = {
-            "num": ("№", 45),
-            "plan": ("Подписка", 160),
-            "kind": ("Тип", 90),
-            "price": ("Цена", 120),
-            "time": ("Срок", 110),
-            "renew": ("Далее", 120),
-            "sku": ("SKU / Offer", 280),
+            "num": ("№", 45, True),
+            "plan": ("Подписка", 160, True),
+            "kind": ("Тип", 90, True),
+            "price": ("Цена", 120, True),
+            "time": ("Срок", 110, True),
+            "renew": ("Далее", 120, True),
+            "sku": ("SKU / Offer", 280, True),
         }
-        for col, (title, width) in headings.items():
-            self.tree.heading(col, text=title)
-            self.tree.column(col, width=width, anchor=tk.W if col not in ("num", "price", "renew") else tk.E)
+        for col in columns:
+            if col.startswith("s"):
+                self.tree.heading(col, text="|", anchor=tk.CENTER)
+                self.tree.column(col, width=14, minwidth=14, stretch=False, anchor=tk.CENTER)
+            else:
+                title, width, stretch = headings[col]
+                self.tree.heading(col, text=title, anchor=tk.W)
+                self.tree.column(col, width=width, stretch=stretch, anchor=tk.W)
+
+        self.tree.tag_configure("odd", background="#ffffff")
+        self.tree.tag_configure("even", background="#f3f4f6")
 
         vsb = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.tree.yview)
         self.tree.configure(yscrollcommand=vsb.set)
@@ -475,17 +491,19 @@ class UnifiedApp:
             self.tree.delete(item)
         for idx, row in enumerate(self.filtered_rows, 1):
             sku_label = f"{row.get('product', '')} ({row.get('offer') or 'base'})"
+            row_tag = "even" if idx % 2 == 0 else "odd"
             self.tree.insert(
                 "",
                 tk.END,
                 iid=str(idx - 1),
+                tags=(row_tag,),
                 values=(
-                    idx,
-                    row.get("plan", ""),
-                    row.get("kind", ""),
-                    row.get("ui_price", ""),
-                    row.get("ui_time", ""),
-                    row.get("ui_renew", ""),
+                    idx, "|",
+                    row.get("plan", ""), "|",
+                    row.get("kind", ""), "|",
+                    row.get("ui_price", ""), "|",
+                    row.get("ui_time", ""), "|",
+                    row.get("ui_renew", ""), "|",
                     sku_label,
                 ),
             )
