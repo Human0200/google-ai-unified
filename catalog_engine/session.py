@@ -8,16 +8,19 @@ import time
 from support import PKG, SetupError, download
 
 
-def prepare_server(adb, work, version):
+def prepare_server(adb, work, version, auto_restart=False):
     remote = '/data/local/tmp/frida-server'
     running = adb.shell('pidof', 'frida-server', check=False)
     current = adb.shell(remote, '--version', check=False)
     if running and current.strip() == version:
         return
     if running:
-        answer = input('В этом Android работает другая версия Frida. Перезапустить её? [y/N]: ').strip().lower()
-        if answer not in ('y', 'yes', 'д', 'да'):
-            raise SetupError('Frida оставлена без изменений.')
+        if auto_restart:
+            print(f'На устройстве запущена другая версия Frida ({current.strip() or "?"}); переключаю на {version}…', flush=True)
+        else:
+            answer = input('В этом Android работает другая версия Frida. Перезапустить её? [y/N]: ').strip().lower()
+            if answer not in ('y', 'yes', 'д', 'да'):
+                raise SetupError('Frida оставлена без изменений.')
     abi = adb.shell('getprop', 'ro.product.cpu.abi')
     tag = {'arm64-v8a': ('android-arm64', 183), 'x86_64': ('android-x86_64', 62)}.get(abi)
     if not tag:

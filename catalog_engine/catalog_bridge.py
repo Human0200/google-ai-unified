@@ -74,7 +74,7 @@ def main() -> int:
     print("[3/4] Подключение Frida к Google One…", flush=True)
     import frida  # noqa: E402
 
-    prepare_server(adb, work, frida.__version__)
+    prepare_server(adb, work, frida.__version__, auto_restart=True)
     pid = adb.app_pid() or adb.open_google()
     catalog = load_products()
     labels = catalog_labels(catalog)
