@@ -153,3 +153,17 @@ def parse_eplus_output(log_text: str) -> dict[str, Any]:
                         }
                     )
     return info
+
+
+def normalize_card_fields(card: str, expiry: str, cvv: str) -> tuple[str, str, str]:
+    """Strip formatting and validate card fields for in-memory ADB input."""
+    c = re.sub(r"[\s-]+", "", card or "")
+    e = re.sub(r"[\s/\\-]+", "", expiry or "")
+    v = re.sub(r"\s+", "", cvv or "")
+    if not c.isdigit() or not (12 <= len(c) <= 19):
+        raise ValueError("Номер карты должен содержать 12–19 цифр.")
+    if not e.isdigit() or len(e) != 4:
+        raise ValueError("Срок действия должен быть в формате MMYY (4 цифры, например 1228).")
+    if not v.isdigit() or not (3 <= len(v) <= 4):
+        raise ValueError("CVV должен содержать 3–4 цифры.")
+    return c, e, v

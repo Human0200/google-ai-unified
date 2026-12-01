@@ -8,6 +8,7 @@ from unified_core import (
     format_offer_summary,
     format_period_ru,
     is_paid_eplus_step,
+    normalize_card_fields,
     parse_adb_devices,
     parse_eplus_output,
 )
@@ -64,6 +65,14 @@ class UnifiedCoreTests(unittest.TestCase):
         self.assertEqual(len(parsed["offers"]), 2)
         self.assertEqual(parsed["offers"][0]["status"], "Пробный (0)")
         self.assertEqual(parsed["offers"][1]["status"], "Платный / базовый")
+
+    def test_normalize_card_fields(self) -> None:
+        self.assertEqual(
+            normalize_card_fields("4111 1111 1111 1111", "12/28", "123"),
+            ("4111111111111111", "1228", "123"),
+        )
+        with self.assertRaises(ValueError):
+            normalize_card_fields("1234", "1228", "123")
 
 
 if __name__ == "__main__":

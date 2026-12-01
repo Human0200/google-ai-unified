@@ -18,6 +18,7 @@ from unified_core import (
     EPLUS_STAGES,
     filter_catalog_rows,
     is_paid_eplus_step,
+    normalize_card_fields,
     parse_adb_devices,
     parse_eplus_output,
 )
@@ -386,6 +387,113 @@ class UnifiedApp:
             text="Открыть payments.google.com",
             command=lambda: webbrowser.open("https://payments.google.com"),
         ).pack(side=tk.LEFT)
+
+        autofill = ttk.LabelFrame(
+            self.tab_payment,
+            text="Быстрое заполнение формы карты (только в памяти, на диск не сохраняется)",
+            padding=12,
+        )
+        autofill.pack(fill=tk.X)
+
+        ttk.Label(
+            autofill,
+            text="Откройте экран «Add credit or debit card» (или оставьте экран «Add payment method» открытым). "
+                 "Кнопка введёт данные по полям; Save card и 3D-Secure выполняются вручную.",
+            style="Subtitle.TLabel",
+            wraplength=860,
+        ).pack(anchor=tk.W, pady=(0, 10))
+
+        form = ttk.Frame(autofill)
+        form.pack(fill=tk.X, pady=(0, 10))
+
+        self.card_num_var = tk.StringVar()
+        self.card_exp_var = tk.StringVar()
+        self.card_cvv_var = tk.StringVar()
+
+        ttk.Label(form, text="Номер карты:").grid(row=0, column=0, sticky="w", padx=(0, 6))
+        ttk.Entry(form, textvariable=self.card_num_var, width=24, show="•").grid(row=0, column=1, padx=(0, 14))
+
+        ttk.Label(form, text="Срок (MMYY):").grid(row=0, column=2, sticky="w", padx=(0, 6))
+        ttk.Entry(form, textvariable=self.card_exp_var, width=8).grid(row=0, column=3, padx=(0, 14))
+
+        ttk.Label(form, text="CVV:").grid(row=0, column=4, sticky="w", padx=(0, 6))
+        ttk.Entry(form, textvariable=self.card_cvv_var, width=6, show="•").grid(row=0, column=5)
+
+        act = ttk.Frame(autofill)
+        act.pack(fill=tk.X)
+        ttk.Button(act, text="Заполнить в эмуляторе", command=self._autofill_card_in_emulator).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(act, text="Очистить поля", command=self._clear_card_fields).pack(side=tk.LEFT)
+
+    def _clear_card_fields(self) -> None:
+        self.card_num_var.set("")
+        self.card_exp_var.set("")
+        self.card_cvv_var.set("")
+
+    def _autofill_card_in_emulator(self) -> None:
+        self._refresh_adb_status()
+        if not self.current_serial:
+            messagebox.showwarning("Нет устройства", "Сначала подключите эмулятор по ADB.")
+            return
+        try:
+            card, exp, cvv = normalize_card_fields(
+                self.card_num_var.get(),
+                self.card_exp_var.get(),
+                self.card_cvv_var.get(),
+            )
+        except ValueError as exc:
+            messagebox.showerror("Проверьте данные", str(exc))
+            return
+
+        serial = self.current_serial
+        adb_exe = self.adb_exe
+        self._append_log("[Оплата] Заполнение формы карты в эмуляторе…\n")
+
+        def worker() -> None:
+            import re
+            import time
+            import xml.etree.ElementTree as ET
+
+            try:
+                # If "Add credit or debit card" button is visible, tap it first
+                dump_proc = subprocess.run(
+                    [adb_exe, "-s", serial, "exec-out", "uiautomator", "dump", "/dev/tty"],
+                    capture_output=True,
+                    text=True,
+                    timeout=8,
+                )
+                xml_match = re.search(r"<\?xml.*?</hierarchy>", dump_proc.stdout or "", re.S)
+                if xml_match:
+                    root_xml = ET.fromstring(xml_match.group(0))
+                    for node in root_xml.iter("node"):
+                        txt = (node.attrib.get("text") or "").lower()
+                        if "add credit or debit card" in txt or "добавить банковскую карту" in txt:
+                            bounds = node.attrib.get("bounds", "")
+                            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+                            if m:
+                                x = (int(m.group(1)) + int(m.group(3))) // 2
+                                y = (int(m.group(2)) + int(m.group(4))) // 2
+                                subprocess.run([adb_exe, "-s", serial, "shell", "input", "tap", str(x), str(y)], timeout=5)
+                                time.sleep(1.5)
+                            break
+
+                for cmd_args in (
+                    ["shell", "input", "text", card],
+                    ["shell", "input", "keyevent", "61"],
+                    ["shell", "input", "text", exp],
+                    ["shell", "input", "keyevent", "61"],
+                    ["shell", "input", "text", cvv],
+                ):
+                    subprocess.run([adb_exe, "-s", serial, *cmd_args], check=True, timeout=6)
+                    time.sleep(0.25)
+
+                self.log_queue.put((
+                    "log",
+                    "[Оплата] Поля заполнены. Проверьте данные в эмуляторе, нажмите Save card и пройдите 3D-Secure вручную.\n",
+                ))
+            except Exception as exc:
+                self.log_queue.put(("log", f"[Оплата] Ошибка автозаполнения: {exc}\n"))
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def _open_emulator_payment_methods(self) -> None:
         self._refresh_adb_status()
