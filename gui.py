@@ -72,6 +72,8 @@ class UnifiedApp:
         self.active_proc: subprocess.Popen[str] | None = None
         self.is_busy = False
         self.current_serial: str | None = None
+        self._current_proc_lines: list[str] = []
+        self._live_eplus_update = False
 
         self.catalog_rows: list[dict] = []
         self.filtered_rows: list[dict] = []
@@ -773,9 +775,12 @@ class UnifiedApp:
         label: str,
         on_done=None,
         env_extra: dict[str, str] | None = None,
+        live_eplus: bool = False,
     ) -> None:
         if self.is_busy:
             return
+        self._current_proc_lines = []
+        self._live_eplus_update = live_eplus
         self._set_busy(True, label)
         self._append_log(f"\n=== {label} ===\n")
 
@@ -822,9 +827,14 @@ class UnifiedApp:
         while not self.log_queue.empty():
             kind, payload = self.log_queue.get_nowait()
             if kind == "log":
-                self._append_log(str(payload))
+                line = str(payload)
+                self._append_log(line)
+                if self._live_eplus_update:
+                    self._current_proc_lines.append(line)
+                    self._update_eplus_results("".join(self._current_proc_lines))
             elif kind == "done":
                 rc, callback = payload  # type: ignore[misc]
+                self._live_eplus_update = False
                 self._set_busy(False, f"Завершено (код {rc})")
                 self._refresh_adb_status()
                 if callback:
@@ -956,6 +966,28 @@ class UnifiedApp:
 
         self._run_subprocess(cmd, ROOT_DIR, f"Открытие оплаты: {row.get('plan')}", on_done=on_done)
 
+    def _update_eplus_results(self, output_text: str) -> None:
+        parsed = parse_eplus_output(output_text)
+        self.eplus_device_var.set(f"Устройство: {parsed['device']}")
+        self.eplus_account_var.set(f"Аккаунт: {parsed['account']}")
+        self.eplus_offer_var.set(f"Выбранный оффер: {parsed['selected_offer']}")
+        self.eplus_warn_var.set(parsed["warning"])
+        for item in self.eplus_tree.get_children():
+            self.eplus_tree.delete(item)
+        for idx, offer in enumerate(parsed["offers"], 1):
+            tag = "even" if idx % 2 == 0 else "odd"
+            self.eplus_tree.insert(
+                "",
+                tk.END,
+                tags=(tag,),
+                values=(
+                    offer["offer_id"],
+                    f"| {offer['micros']}",
+                    f"| {offer['period']}",
+                    f"| {offer['status']}",
+                ),
+            )
+
     def _run_eplus_step(self, step: int) -> None:
         if is_paid_eplus_step(step):
             ok = messagebox.askyesno(
@@ -983,28 +1015,9 @@ class UnifiedApp:
             cmd.extend(["--expected-device", self.current_serial])
 
         def on_done(rc: int) -> None:
-            parsed = parse_eplus_output(getattr(self, "_last_proc_output", ""))
-            self.eplus_device_var.set(f"Устройство: {parsed['device']}")
-            self.eplus_account_var.set(f"Аккаунт: {parsed['account']}")
-            self.eplus_offer_var.set(f"Выбранный оффер: {parsed['selected_offer']}")
-            self.eplus_warn_var.set(parsed["warning"])
-            for item in self.eplus_tree.get_children():
-                self.eplus_tree.delete(item)
-            for idx, offer in enumerate(parsed["offers"], 1):
-                tag = "even" if idx % 2 == 0 else "odd"
-                self.eplus_tree.insert(
-                    "",
-                    tk.END,
-                    tags=(tag,),
-                    values=(
-                        offer["offer_id"],
-                        f"| {offer['micros']}",
-                        f"| {offer['period']}",
-                        f"| {offer['status']}",
-                    ),
-                )
+            self._update_eplus_results(getattr(self, "_last_proc_output", ""))
 
-        self._run_subprocess(cmd, ROOT_DIR / "eplus_engine", f"ePlus Шаг {step}", on_done=on_done)
+        self._run_subprocess(cmd, ROOT_DIR / "eplus_engine", f"ePlus Шаг {step}", on_done=on_done, live_eplus=True)
 
 
 def main() -> int:
