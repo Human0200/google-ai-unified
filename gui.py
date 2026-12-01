@@ -275,9 +275,6 @@ class UnifiedApp:
             self.tree.heading(col, text=title, anchor=tk.W)
             self.tree.column(col, width=width, minwidth=width, stretch=(col == "sku"), anchor=tk.W)
 
-        self.tree.tag_configure("odd", background="#ffffff")
-        self.tree.tag_configure("even", background="#f3f4f6")
-
         vsb = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.tree.yview)
         hsb = ttk.Scrollbar(table_frame, orient=tk.HORIZONTAL, command=self.tree.xview)
         self.tree.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
@@ -384,8 +381,6 @@ class UnifiedApp:
             title, width = e_headings[col]
             self.eplus_tree.heading(col, text=title, anchor=tk.W)
             self.eplus_tree.column(col, width=width, minwidth=width, stretch=(col == "status"), anchor=tk.W)
-        self.eplus_tree.tag_configure("odd", background="#ffffff")
-        self.eplus_tree.tag_configure("even", background="#f3f4f6")
 
         e_vsb = ttk.Scrollbar(res_table_frame, orient=tk.VERTICAL, command=self.eplus_tree.yview)
         e_hsb = ttk.Scrollbar(res_table_frame, orient=tk.HORIZONTAL, command=self.eplus_tree.xview)
@@ -931,12 +926,10 @@ class UnifiedApp:
             self.tree.delete(item)
         for idx, row in enumerate(self.filtered_rows, 1):
             sku_label = f"{row.get('product', '')} ({row.get('offer') or 'base'})"
-            row_tag = "even" if idx % 2 == 0 else "odd"
             self.tree.insert(
                 "",
                 tk.END,
                 iid=str(idx - 1),
-                tags=(row_tag,),
                 values=(
                     idx,
                     f"| {row.get('plan', '')}",
@@ -998,12 +991,10 @@ class UnifiedApp:
         self.eplus_next_var.set(parsed["next_step"])
         for item in self.eplus_tree.get_children():
             self.eplus_tree.delete(item)
-        for idx, offer in enumerate(parsed["offers"], 1):
-            tag = "even" if idx % 2 == 0 else "odd"
+        for offer in parsed["offers"]:
             self.eplus_tree.insert(
                 "",
                 tk.END,
-                tags=(tag,),
                 values=(
                     offer["offer_id"],
                     f"| {offer['micros']}",
