@@ -1,0 +1,20 @@
+# Virtual environments & caches
+.venv/
+.venv-eplus/
+.venv-catalog/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+
+# Runtime outputs, logs, and sensitive reports
+logs/
+ultra0-report/
+work/
+accounts.txt
+*.log
+live-offers.json
+device.json
+doctor.json
+mumu-settings-before-*.json
+adb-diagnostic.json
