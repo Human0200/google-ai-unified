@@ -12,7 +12,6 @@ import sys
 import threading
 import tkinter as tk
 from tkinter import messagebox, scrolledtext, ttk
-import webbrowser
 
 from unified_core import (
     EPLUS_STAGES,
@@ -169,7 +168,10 @@ class UnifiedApp:
         ttk.Button(
             header,
             text="Подписки Google Play",
-            command=lambda: webbrowser.open("https://play.google.com/store/account/subscriptions"),
+            command=lambda: self._open_url_in_emulator(
+                "https://play.google.com/store/account/subscriptions",
+                "Подписки Google Play",
+            ),
         ).pack(side=tk.RIGHT, padx=(8, 0))
 
         # ADB bar
@@ -424,19 +426,28 @@ class UnifiedApp:
         ttk.Button(
             btns,
             text="Открыть способы оплаты в эмуляторе",
-            command=self._open_emulator_payment_methods,
+            command=lambda: self._open_url_in_emulator(
+                "https://play.google.com/store/account/paymentmethods",
+                "Способы оплаты Play Store",
+            ),
         ).pack(side=tk.LEFT, padx=(0, 10))
 
         ttk.Button(
             btns,
             text="Открыть payments.google.com",
-            command=lambda: webbrowser.open("https://payments.google.com"),
+            command=lambda: self._open_url_in_emulator(
+                "https://payments.google.com",
+                "payments.google.com",
+            ),
         ).pack(side=tk.LEFT, padx=(0, 10))
 
         ttk.Button(
             btns,
             text="Отвязать карты (payments.google.com)",
-            command=lambda: webbrowser.open("https://payments.google.com/payments/home#paymentMethods"),
+            command=lambda: self._open_url_in_emulator(
+                "https://payments.google.com/payments/home#paymentMethods",
+                "Отвязка карт (payments.google.com)",
+            ),
         ).pack(side=tk.LEFT, padx=(0, 10))
 
         ttk.Button(
@@ -602,7 +613,7 @@ class UnifiedApp:
         except Exception as exc:
             self._append_log(f"[Оплата] Ошибка открытия настроек аккаунтов: {exc}\n")
 
-    def _open_emulator_payment_methods(self) -> None:
+    def _open_url_in_emulator(self, url: str, label: str) -> None:
         self._refresh_adb_status()
         if not self.current_serial:
             messagebox.showwarning("Нет устройства", "Сначала подключите эмулятор по ADB.")
@@ -617,15 +628,15 @@ class UnifiedApp:
             "-a",
             "android.intent.action.VIEW",
             "-d",
-            "https://play.google.com/store/account/paymentmethods",
+            url,
         ]
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
             out = (proc.stdout + proc.stderr).strip()
-            self._append_log(f"[Оплата] Открытие способов оплаты в эмуляторе ({self.current_serial}): {out or 'OK'}\n")
+            self._append_log(f"[Эмулятор] {label} ({self.current_serial}): {out or 'OK'}\n")
         except Exception as exc:
-            self._append_log(f"[Оплата] Ошибка открытия способов оплаты: {exc}\n")
-            messagebox.showerror("Ошибка ADB", f"Не удалось открыть способы оплаты в эмуляторе:\n{exc}")
+            self._append_log(f"[Эмулятор] Ошибка ({label}): {exc}\n")
+            messagebox.showerror("Ошибка ADB", f"Не удалось открыть в эмуляторе:\n{exc}")
 
     def _append_log(self, text: str) -> None:
         for widget in (self.log_text, self.console_text):
