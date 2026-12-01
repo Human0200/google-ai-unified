@@ -156,11 +156,14 @@ class UnifiedApp:
 
         self.tab_catalog = ttk.Frame(self.notebook, padding=10)
         self.tab_eplus = ttk.Frame(self.notebook, padding=10)
+        self.tab_payment = ttk.Frame(self.notebook, padding=10)
         self.notebook.add(self.tab_catalog, text="Полный каталог (124+ SKU)")
         self.notebook.add(self.tab_eplus, text="ePlus Пошагово (Шаги 0–5)")
+        self.notebook.add(self.tab_payment, text="Оплата")
 
         self._build_catalog_tab()
         self._build_eplus_tab()
+        self._build_payment_tab()
 
         # Live log
         log_frame = ttk.LabelFrame(paned, text="Журнал выполнения", padding=6)
@@ -358,6 +361,56 @@ class UnifiedApp:
         self.eplus_tree.grid(row=0, column=0, sticky="nsew")
         e_vsb.grid(row=0, column=1, sticky="ns")
         e_hsb.grid(row=1, column=0, sticky="ew")
+
+    def _build_payment_tab(self) -> None:
+        box = ttk.LabelFrame(self.tab_payment, text="Управление способами оплаты Google", padding=12)
+        box.pack(fill=tk.X, pady=(0, 10))
+
+        ttk.Label(
+            box,
+            text="Добавление и удаление карт выполняется безопасно через официальный интерфейс Google Play или Google Payments.",
+            style="Subtitle.TLabel",
+        ).pack(anchor=tk.W, pady=(0, 12))
+
+        btns = ttk.Frame(box)
+        btns.pack(fill=tk.X)
+
+        ttk.Button(
+            btns,
+            text="Открыть способы оплаты в эмуляторе",
+            command=self._open_emulator_payment_methods,
+        ).pack(side=tk.LEFT, padx=(0, 10))
+
+        ttk.Button(
+            btns,
+            text="Открыть payments.google.com",
+            command=lambda: webbrowser.open("https://payments.google.com"),
+        ).pack(side=tk.LEFT)
+
+    def _open_emulator_payment_methods(self) -> None:
+        self._refresh_adb_status()
+        if not self.current_serial:
+            messagebox.showwarning("Нет устройства", "Сначала подключите эмулятор по ADB.")
+            return
+        cmd = [
+            self.adb_exe,
+            "-s",
+            self.current_serial,
+            "shell",
+            "am",
+            "start",
+            "-a",
+            "android.intent.action.VIEW",
+            "-d",
+            "https://play.google.com/store/account/paymentmethods",
+        ]
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
+            out = (proc.stdout + proc.stderr).strip()
+            self._append_log(f"[Оплата] Открытие способов оплаты в эмуляторе ({self.current_serial}): {out or 'OK'}\n")
+        except Exception as exc:
+            self._append_log(f"[Оплата] Ошибка открытия способов оплаты: {exc}\n")
+            messagebox.showerror("Ошибка ADB", f"Не удалось открыть способы оплаты в эмуляторе:\n{exc}")
 
     def _append_log(self, text: str) -> None:
         for widget in (self.log_text, self.console_text):
