@@ -431,6 +431,18 @@ class UnifiedApp:
             btns,
             text="Открыть payments.google.com",
             command=lambda: webbrowser.open("https://payments.google.com"),
+        ).pack(side=tk.LEFT, padx=(0, 10))
+
+        ttk.Button(
+            btns,
+            text="Отвязать карты (payments.google.com)",
+            command=lambda: webbrowser.open("https://payments.google.com/payments/home#paymentMethods"),
+        ).pack(side=tk.LEFT, padx=(0, 10))
+
+        ttk.Button(
+            btns,
+            text="Аккаунты Google в Android",
+            command=self._open_android_accounts_settings,
         ).pack(side=tk.LEFT)
 
         autofill = ttk.LabelFrame(
@@ -507,8 +519,7 @@ class UnifiedApp:
             import time
             import xml.etree.ElementTree as ET
 
-            try:
-                # If "Add credit or debit card" button is visible, tap it first
+            def dump_nodes() -> list[ET.Element]:
                 dump_proc = subprocess.run(
                     [adb_exe, "-s", serial, "exec-out", "uiautomator", "dump", "/dev/tty"],
                     capture_output=True,
@@ -516,28 +527,48 @@ class UnifiedApp:
                     timeout=8,
                 )
                 xml_match = re.search(r"<\?xml.*?</hierarchy>", dump_proc.stdout or "", re.S)
-                if xml_match:
-                    root_xml = ET.fromstring(xml_match.group(0))
-                    for node in root_xml.iter("node"):
-                        txt = (node.attrib.get("text") or "").lower()
-                        if "add credit or debit card" in txt or "добавить банковскую карту" in txt:
-                            bounds = node.attrib.get("bounds", "")
-                            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
-                            if m:
-                                x = (int(m.group(1)) + int(m.group(3))) // 2
-                                y = (int(m.group(2)) + int(m.group(4))) // 2
-                                subprocess.run([adb_exe, "-s", serial, "shell", "input", "tap", str(x), str(y)], timeout=5)
-                                time.sleep(1.5)
-                            break
+                if not xml_match:
+                    return []
+                root_xml = ET.fromstring(xml_match.group(0))
+                return list(root_xml.iter("node"))
 
-                for cmd_args in (
-                    ["shell", "input", "text", card],
-                    ["shell", "input", "keyevent", "61"],
-                    ["shell", "input", "text", exp],
-                    ["shell", "input", "keyevent", "61"],
-                    ["shell", "input", "text", cvv],
-                ):
-                    subprocess.run([adb_exe, "-s", serial, *cmd_args], check=True, timeout=6)
+            def tap_bounds(bounds: str) -> bool:
+                m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds or "")
+                if not m:
+                    return False
+                x = (int(m.group(1)) + int(m.group(3))) // 2
+                y = (int(m.group(2)) + int(m.group(4))) // 2
+                subprocess.run([adb_exe, "-s", serial, "shell", "input", "tap", str(x), str(y)], check=True, timeout=5)
+                return True
+
+            try:
+                nodes = dump_nodes()
+                # If "Add credit or debit card" button is visible, tap it first
+                for node in nodes:
+                    txt = (node.attrib.get("text") or "").lower()
+                    if "add credit or debit card" in txt or "добавить банковскую карту" in txt:
+                        if tap_bounds(node.attrib.get("bounds", "")):
+                            time.sleep(1.5)
+                            nodes = dump_nodes()
+                        break
+
+                edit_fields = [
+                    n for n in nodes
+                    if "EditText" in (n.attrib.get("class") or "") and n.attrib.get("enabled") == "true"
+                ]
+                if len(edit_fields) < 3:
+                    self.log_queue.put((
+                        "log",
+                        "[Оплата] Поля формы карты не найдены на экране эмулятора "
+                        "(либо экран защищён FLAG_SECURE). Откройте «Add credit or debit card» вручную.\n",
+                    ))
+                    return
+
+                for field_node, value in zip(edit_fields[:3], (card, exp, cvv)):
+                    if not tap_bounds(field_node.attrib.get("bounds", "")):
+                        raise RuntimeError("Не удалось нажать на поле ввода карты.")
+                    time.sleep(0.2)
+                    subprocess.run([adb_exe, "-s", serial, "shell", "input", "text", value], check=True, timeout=6)
                     time.sleep(0.25)
 
                 self.log_queue.put((
@@ -548,6 +579,28 @@ class UnifiedApp:
                 self.log_queue.put(("log", f"[Оплата] Ошибка автозаполнения: {exc}\n"))
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _open_android_accounts_settings(self) -> None:
+        self._refresh_adb_status()
+        if not self.current_serial:
+            messagebox.showwarning("Нет устройства", "Сначала подключите эмулятор по ADB.")
+            return
+        cmd = [
+            self.adb_exe,
+            "-s",
+            self.current_serial,
+            "shell",
+            "am",
+            "start",
+            "-a",
+            "android.settings.SYNC_SETTINGS",
+        ]
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
+            out = (proc.stdout + proc.stderr).strip()
+            self._append_log(f"[Оплата] Открыты настройки аккаунтов Android ({self.current_serial}): {out or 'OK'}\n")
+        except Exception as exc:
+            self._append_log(f"[Оплата] Ошибка открытия настроек аккаунтов: {exc}\n")
 
     def _open_emulator_payment_methods(self) -> None:
         self._refresh_adb_status()
