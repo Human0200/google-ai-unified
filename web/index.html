@@ -58,6 +58,7 @@
           <table class="data-table">
             <thead>
               <tr>
+                <th><input id="catSelectAll" type="checkbox" onchange="toggleAllVisible(this.checked)" title="Выбрать/снять все видимые" /></th>
                 <th>№</th>
                 <th>Подписка</th>
                 <th>Тип</th>
@@ -71,8 +72,9 @@
             <tbody id="catalogBody"></tbody>
           </table>
         </div>
-        <div class="footer-row">
+        <div class="footer-row btn-row" style="justify-content: space-between;">
           <span id="catalogCount" class="muted">Вариантов: 0 (нажмите «Сканировать каталог»)</span>
+          <button id="btnRunQueue" class="btn btn-warn" onclick="runSelectedQueue()">Открыть выбранные по очереди (0)</button>
         </div>
       </section>
 

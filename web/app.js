@@ -1,5 +1,6 @@
 let stateCache = null;
 let lastCatalogLen = -1;
+const selectedKeys = new Set();
 
 function switchTab(name) {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
@@ -84,23 +85,89 @@ function getFilteredCatalog() {
   });
 }
 
+function rowKey(r) {
+  return r.key || `${r.product || ''}::${r.base_plan || ''}::${r.offer || ''}`;
+}
+
+function toggleRowKey(key, checked) {
+  if (checked) selectedKeys.add(key);
+  else selectedKeys.delete(key);
+  updateQueueBtn();
+}
+
+function toggleAllVisible(checked) {
+  getFilteredCatalog().forEach(r => {
+    const k = rowKey(r);
+    if (checked) selectedKeys.add(k);
+    else selectedKeys.delete(k);
+  });
+  renderCatalog();
+}
+
+function updateQueueBtn() {
+  const btn = document.getElementById('btnRunQueue');
+  if (btn) btn.textContent = `Открыть выбранные по очереди (${selectedKeys.size})`;
+}
+
+async function waitUntilIdle() {
+  while (true) {
+    await new Promise(r => setTimeout(r, 800));
+    const st = await api('/api/state');
+    if (!st.busy) return st;
+  }
+}
+
+async function runSelectedQueue() {
+  const all = (stateCache && stateCache.catalog) || [];
+  const queue = all.filter(r => selectedKeys.has(rowKey(r)));
+  if (!queue.length) {
+    alert('Отметьте галочками хотя бы один тариф в таблице.');
+    return;
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const row = queue[i];
+    const ok = confirm(
+      `Шаг очереди ${i + 1} из ${queue.length}\n\n` +
+      `Тариф: ${row.plan}\nТип: ${row.kind}\nЦена: ${row.ui_price} (${row.ui_time})\nДалее: ${row.ui_renew}\nSKU: ${row.product}\n\n` +
+      `Открыть окно оплаты Google Play? (Подтверждение и проверка условий — вручную в эмуляторе.)`
+    );
+    if (!ok) break;
+    const res = await api('/api/catalog/open-offer', 'POST', { offer: row });
+    if (!res.ok) {
+      alert(res.message || 'Не удалось запустить');
+      break;
+    }
+    await waitUntilIdle();
+    if (i < queue.length - 1) {
+      const nextOk = confirm(`Проверьте результат в Google Play в эмуляторе.\n\nПерейти к следующему выбранному тарифу (${i + 2} из ${queue.length})?`);
+      if (!nextOk) break;
+    }
+  }
+}
+
 function renderCatalog() {
   const all = (stateCache && stateCache.catalog) || [];
   const rows = getFilteredCatalog();
   document.getElementById('catalogCount').textContent = `Показано: ${rows.length} из ${all.length}`;
   const tbody = document.getElementById('catalogBody');
-  tbody.innerHTML = rows.map((r, i) => `
-    <tr>
-      <td>${i + 1}</td>
-      <td>${esc(r.plan)}</td>
-      <td>${esc(r.kind)}</td>
-      <td>${esc(r.ui_price)}</td>
-      <td>${esc(r.ui_time)}</td>
-      <td>${esc(r.ui_renew)}</td>
-      <td>${esc(r.product)} (${esc(r.offer || 'base')})</td>
-      <td><button class="btn btn-sm btn-primary" onclick="openCatalogOffer(${i})">Оплата</button></td>
-    </tr>
-  `).join('');
+  tbody.innerHTML = rows.map((r, i) => {
+    const k = rowKey(r);
+    const checked = selectedKeys.has(k) ? 'checked' : '';
+    return `
+      <tr>
+        <td><input type="checkbox" ${checked} onchange="toggleRowKey('${esc(k)}', this.checked)" /></td>
+        <td>${i + 1}</td>
+        <td>${esc(r.plan)}</td>
+        <td>${esc(r.kind)}</td>
+        <td>${esc(r.ui_price)}</td>
+        <td>${esc(r.ui_time)}</td>
+        <td>${esc(r.ui_renew)}</td>
+        <td>${esc(r.product)} (${esc(r.offer || 'base')})</td>
+        <td><button class="btn btn-sm btn-primary" onclick="openCatalogOffer(${i})">Оплата</button></td>
+      </tr>
+    `;
+  }).join('');
+  updateQueueBtn();
 }
 
 async function runEplusStep(step) {
