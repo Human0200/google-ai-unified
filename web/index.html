@@ -25,6 +25,10 @@
       Оформление подписок может инициировать реальные списания в Google Play. Всегда проверяйте сумму и дату продления на экране оплаты.
     </div>
 
+    <div class="btn-row">
+      <button class="btn btn-accent" onclick="openReferral()">Рефералка 4 мес. (Google One)</button>
+    </div>
+
     <nav class="tabs">
       <button class="tab active" data-tab="catalog" onclick="switchTab('catalog')">Способ 1 · Каталог (211 SKU)</button>
       <button class="tab" data-tab="eplus" onclick="switchTab('eplus')">Способ 2 · ePlus (Шаги 0–5)</button>
@@ -39,7 +43,6 @@
         <div class="toolbar">
           <button id="btnScan" class="btn btn-primary" onclick="runCatalogScan()">Сканировать каталог</button>
           <button id="btnUltra" class="btn" onclick="runUltraCheck()">Проверить Ultra (/ultra-check)</button>
-          <button class="btn btn-accent" onclick="openReferral()">Рефералка 4 мес. (Google One)</button>
           <input id="catSearch" type="text" placeholder="Поиск по SKU, названию, офферу…" oninput="renderCatalog()" class="input-md" />
           <select id="catKind" onchange="renderCatalog()" class="input-sm">
             <option value="all">Все типы</option>
