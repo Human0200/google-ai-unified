@@ -88,21 +88,31 @@ def logout_google_accounts(adb_exe: str, serial: str, target_email: str = "") ->
             print(f"[Аккаунты] Не найден пункт {acc} в настройках; завершите выход вручную.", flush=True)
             return False
 
-        # Tap Remove account (button)
-        for _ in range(2):
+        # Tap Remove account (first button, then dialog android:id/button1)
+        for step_idx in range(2):
             nodes = _dump_nodes(adb_exe, serial)
-            found_remove = False
-            for node in nodes:
-                txt = (node.attrib.get("text") or "").strip().lower()
-                if any(lbl in txt for lbl in ("remove account", "удалить аккаунт", "видалити обліковий запис")):
-                    if _tap_bounds(adb_exe, serial, node.attrib.get("bounds", "")):
-                        found_remove = True
-                        time.sleep(1.0)
+            target_node = None
+            if step_idx == 1:
+                for node in nodes:
+                    if node.attrib.get("resource-id") == "android:id/button1" and node.attrib.get("clickable") == "true":
+                        txt = (node.attrib.get("text") or "").strip().lower()
+                        if any(lbl in txt for lbl in ("remove account", "удалить аккаунт", "видалити обліковий запис", "ok", "да")):
+                            target_node = node
+                            break
+            if target_node is None:
+                for node in nodes:
+                    txt = (node.attrib.get("text") or "").strip().lower()
+                    if any(lbl in txt for lbl in ("remove account", "удалить аккаунт", "видалити обліковий запис")):
+                        target_node = node
                         break
-            if not found_remove:
+            if target_node is None or not _tap_bounds(adb_exe, serial, target_node.attrib.get("bounds", "")):
                 break
+            time.sleep(1.2)
 
-        time.sleep(1.0)
+        for _ in range(5):
+            if not _is_google_account_signed_in(acc):
+                break
+            time.sleep(0.8)
         if _is_google_account_signed_in(acc):
             print(f"[Аккаунты] Не удалось автоматически подтвердить выход из {acc}; завершите в эмуляторе.", flush=True)
             return False
