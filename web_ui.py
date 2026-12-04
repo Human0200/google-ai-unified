@@ -386,6 +386,24 @@ class UnifiedHandler(BaseHTTPRequestHandler):
             ok, msg = open_url_in_emulator(str(body.get("url", "")), str(body.get("label", "URL")))
             return self._send_json({"ok": ok, "message": msg}, 200 if ok else 400)
 
+        if path == "/api/open-referral":
+            info = refresh_adb()
+            serial = info["current_serial"]
+            if not serial:
+                return self._send_json({"ok": False, "error": "Сначала подключите эмулятор по ADB."}, 400)
+            proc = subprocess.run(
+                [
+                    ADB_EXE, "-s", serial, "shell", "am", "start",
+                    "-n", "com.google.android.apps.subscriptions.red/com.google.android.apps.subscriptions.red.LauncherActivity",
+                    "-a", "android.intent.action.VIEW",
+                    "-d", "https://one.google.com/referral",
+                ],
+                capture_output=True, text=True, timeout=8,
+            )
+            out = (proc.stdout + proc.stderr).strip() or "OK"
+            append_log(f"[Эмулятор] Рефералка 4 мес. (one.google.com/referral) ({serial}): {out}\n")
+            return self._send_json({"ok": True, "message": out})
+
         if path == "/api/open-android-accounts":
             info = refresh_adb()
             serial = info["current_serial"]

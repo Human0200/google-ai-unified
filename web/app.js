@@ -38,6 +38,11 @@ async function openAndroidAccounts() {
   if (!res.ok) alert(res.error || 'Ошибка ADB');
 }
 
+async function openReferral() {
+  const res = await api('/api/open-referral', 'POST', {});
+  if (!res.ok) alert(res.error || 'Ошибка ADB');
+}
+
 async function runCatalogScan() {
   const res = await api('/api/catalog/scan', 'POST', {});
   if (!res.ok) alert(res.message);

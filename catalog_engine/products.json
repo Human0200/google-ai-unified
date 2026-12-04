@@ -682,6 +682,381 @@
       "id": "g1.youtube_premium_individual_add_on",
       "label": "YouTube Premium Individual Add On",
       "catalog_seen": true
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.1",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.2",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.3",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.4",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.5",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.6",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.7",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.8",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.9",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.10",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.11",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.12",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.13",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.14",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.15",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.16",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.17",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.18",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.19",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.12months_eft.20",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.1",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.2",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.3",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.4",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.5",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.6",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.7",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.8",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.9",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.10",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.11",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.12",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.13",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.14",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.15",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.16",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.17",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.18",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.19",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.20",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.21",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.22",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.23",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.24",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.25",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.6months_eft.26",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.1",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.3",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.4",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.5",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.6",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.7",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.8",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.9",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.10",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.11",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.12",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.13",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.14",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.15",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.16",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.17",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.18",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.19",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.20",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.21",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.22",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.23",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.24",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.25",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.26",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.27",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.28",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.29",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
+    },
+    {
+      "id": "g1.2tb.ai.3months_eft.30",
+      "label": "Google AI Pro (5 TB)",
+      "catalog_seen": false
     }
   ],
   "ultra_candidates": [
