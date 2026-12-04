@@ -313,6 +313,7 @@ def auto_login_google_account(email: str, password: str, totp_secret: str = "") 
     clicked_another_way = False
     captcha_notified = False
     verified_idle = 0
+    empty_dumps = 0
 
     allowed_login_pkgs = (
         "com.google.android.gms",
@@ -329,7 +330,21 @@ def auto_login_google_account(email: str, password: str, totp_secret: str = "") 
         time.sleep(0.7)
         nodes = autopilot._dump_nodes()
         if not nodes:
+            empty_dumps += 1
+            if entered_email and not entered_password and empty_dumps >= 2:
+                print("   [autopilot] ввод пароля (защищённый экран)...", flush=True)
+                safe_pw = password.replace("\\", "\\\\").replace('"', '\\"').replace(" ", "%s")
+                device.sh("shell", f'input text "{safe_pw}"', timeout=15)
+                time.sleep(0.35)
+                device.sh("shell", "input keyevent 66", timeout=8)
+                entered_password = True
+                empty_dumps = 0
+                time.sleep(2.0)
+            elif entered_password and empty_dumps >= 4 and _is_google_account_signed_in(email):
+                print(f"   [OK] Вход в Google-аккаунт {email} завершён и подтверждён!", flush=True)
+                return True
             continue
+        empty_dumps = 0
 
         visible_pkgs = {n.get("pkg", "") for n in nodes if n.get("pkg") and n.get("pkg") != "com.android.systemui"}
 
@@ -519,7 +534,21 @@ def _dismiss_google_one_welcome():
         time.sleep(2.5)
         nodes = autopilot._dump_nodes()
         if not nodes:
+            empty_dumps += 1
+            if entered_email and not entered_password and empty_dumps >= 2:
+                print("   [autopilot] ввод пароля (защищённый экран)...", flush=True)
+                safe_pw = password.replace("\\", "\\\\").replace('"', '\\"').replace(" ", "%s")
+                device.sh("shell", f'input text "{safe_pw}"', timeout=15)
+                time.sleep(0.35)
+                device.sh("shell", "input keyevent 66", timeout=8)
+                entered_password = True
+                empty_dumps = 0
+                time.sleep(2.0)
+            elif entered_password and empty_dumps >= 4 and _is_google_account_signed_in(email):
+                print(f"   [OK] Вход в Google-аккаунт {email} завершён и подтверждён!", flush=True)
+                return True
             continue
+        empty_dumps = 0
         btn = autopilot._find_by_labels(nodes, welcome_btns, exact_first=False)
         if btn:
             autopilot._tap(btn["cx"], btn["cy"], btn["text"] or btn["desc"])
@@ -569,7 +598,21 @@ def ensure_google_one_installed(timeout_sec=150):
         time.sleep(0.8)
         nodes = autopilot._dump_nodes()
         if not nodes:
+            empty_dumps += 1
+            if entered_email and not entered_password and empty_dumps >= 2:
+                print("   [autopilot] ввод пароля (защищённый экран)...", flush=True)
+                safe_pw = password.replace("\\", "\\\\").replace('"', '\\"').replace(" ", "%s")
+                device.sh("shell", f'input text "{safe_pw}"', timeout=15)
+                time.sleep(0.35)
+                device.sh("shell", "input keyevent 66", timeout=8)
+                entered_password = True
+                empty_dumps = 0
+                time.sleep(2.0)
+            elif entered_password and empty_dumps >= 4 and _is_google_account_signed_in(email):
+                print(f"   [OK] Вход в Google-аккаунт {email} завершён и подтверждён!", flush=True)
+                return True
             continue
+        empty_dumps = 0
 
         if not clicked_install:
             all_t = " ".join((n["text"] + " " + n["desc"]).lower() for n in nodes)
