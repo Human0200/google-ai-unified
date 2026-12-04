@@ -1,0 +1,209 @@
+let stateCache = null;
+let lastCatalogLen = -1;
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+}
+
+async function api(path, method = 'GET', body = null) {
+  const opts = { method, headers: {} };
+  if (body !== null) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opts);
+  return res.json();
+}
+
+async function refreshAdb() {
+  await api('/api/adb/refresh', 'POST', {});
+  await pollState();
+}
+
+async function connectAdb() {
+  const port = document.getElementById('adbPort').value.trim();
+  const res = await api('/api/adb/connect', 'POST', { port });
+  if (!res.ok) alert(res.error || 'Ошибка подключения ADB');
+  await pollState();
+}
+
+async function openUrlInEmulator(url, label) {
+  const res = await api('/api/open-url', 'POST', { url, label });
+  if (!res.ok) alert(res.message || 'Ошибка ADB');
+}
+
+async function openAndroidAccounts() {
+  const res = await api('/api/open-android-accounts', 'POST', {});
+  if (!res.ok) alert(res.error || 'Ошибка ADB');
+}
+
+async function runCatalogScan() {
+  const res = await api('/api/catalog/scan', 'POST', {});
+  if (!res.ok) alert(res.message);
+}
+
+async function runUltraCheck() {
+  const res = await api('/api/catalog/ultra-check', 'POST', {});
+  if (!res.ok) alert(res.message);
+}
+
+async function openCatalogOffer(index) {
+  const rows = getFilteredCatalog();
+  const row = rows[index];
+  if (!row) return;
+  const ok = confirm(
+    `Открыть окно оплаты Google Play?\n\nТариф: ${row.plan}\nТип: ${row.kind}\nЦена: ${row.ui_price} (${row.ui_time})\nДалее: ${row.ui_renew}\nSKU: ${row.product}\n\nФинальная сумма подтверждается в окне Google Play в эмуляторе.`
+  );
+  if (!ok) return;
+  const res = await api('/api/catalog/open-offer', 'POST', { offer: row });
+  if (!res.ok) alert(res.message);
+}
+
+function getFilteredCatalog() {
+  const rows = (stateCache && stateCache.catalog) || [];
+  const q = document.getElementById('catSearch').value.trim().toLowerCase();
+  const kind = document.getElementById('catKind').value;
+  const ultraOnly = document.getElementById('catUltraOnly').checked;
+  return rows.filter(r => {
+    if (ultraOnly && r.plan !== 'AI Ultra 30 ТБ' && r.plan !== 'AI Ultra 20 ТБ') return false;
+    if (kind !== 'all' && r.kind !== kind) return false;
+    if (q) {
+      const hay = `${r.plan || ''} ${r.product || ''} ${r.offer || ''} ${r.kind || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderCatalog() {
+  const all = (stateCache && stateCache.catalog) || [];
+  const rows = getFilteredCatalog();
+  document.getElementById('catalogCount').textContent = `Показано: ${rows.length} из ${all.length}`;
+  const tbody = document.getElementById('catalogBody');
+  tbody.innerHTML = rows.map((r, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td>${esc(r.plan)}</td>
+      <td>${esc(r.kind)}</td>
+      <td>${esc(r.ui_price)}</td>
+      <td>${esc(r.ui_time)}</td>
+      <td>${esc(r.ui_renew)}</td>
+      <td>${esc(r.product)} (${esc(r.offer || 'base')})</td>
+      <td><button class="btn btn-sm btn-primary" onclick="openCatalogOffer(${i})">Оплата</button></td>
+    </tr>
+  `).join('');
+}
+
+async function runEplusStep(step) {
+  if (step >= 2) {
+    const ok = confirm(`Шаг ${step} может открыть оформление Google Play и инициировать реальное списание средств.\n\nПродолжить?`);
+    if (!ok) return;
+  }
+  const res = await api('/api/eplus/run', 'POST', { step, confirmed: step >= 2 });
+  if (!res.ok) alert(res.error || res.message);
+}
+
+function runSelectedEplusStep() {
+  const checked = document.querySelector('input[name="eplusStep"]:checked');
+  runEplusStep(checked ? parseInt(checked.value, 10) : 1);
+}
+
+async function runPlanA(stage) {
+  const paid = ['initial', 'add-ultra', 'strip-base', 'auto'].includes(stage);
+  if (paid) {
+    const ok = confirm(`Этап Plan A «${stage}» открывает оформление платной помесячной подписки (P1M) в Google Play.\n\nПродолжить?`);
+    if (!ok) return;
+  }
+  const res = await api('/api/plan-a/run', 'POST', { stage, confirmed: paid });
+  if (!res.ok) alert(res.error || res.message);
+}
+
+async function fillCard(openPaymentFirst) {
+  const card = document.getElementById('cardNum').value;
+  const exp = document.getElementById('cardExp').value;
+  const cvv = document.getElementById('cardCvv').value;
+  const res = await api('/api/payment/card-fill', 'POST', { card, exp, cvv, open_payment_first: openPaymentFirst });
+  if (!res.ok) alert(res.message || 'Ошибка');
+}
+
+function clearCardFields() {
+  document.getElementById('cardNum').value = '';
+  document.getElementById('cardExp').value = '';
+  document.getElementById('cardCvv').value = '';
+}
+
+async function stopTask() { await api('/api/stop', 'POST', {}); }
+async function clearLogs() { await api('/api/logs/clear', 'POST', {}); await pollState(); }
+
+function copyLogs() {
+  const txt = document.getElementById('logBox').textContent || '';
+  navigator.clipboard.writeText(txt).then(() => {
+    document.getElementById('busyLabel').textContent = 'Консоль скопирована в буфер обмена';
+  });
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function pollState() {
+  try {
+    const st = await api('/api/state');
+    stateCache = st;
+
+    const badge = document.getElementById('adbBadge');
+    if (st.current_serial) {
+      badge.className = 'badge badge-ok';
+      badge.textContent = `ADB: ${st.current_serial}`;
+    } else {
+      badge.className = 'badge badge-err';
+      badge.textContent = 'ADB не подключён';
+    }
+
+    document.getElementById('busyLabel').textContent = st.task_label || 'Готово';
+    document.getElementById('btnStop').disabled = !st.busy;
+    document.getElementById('btnScan').disabled = st.busy;
+    document.getElementById('btnUltra').disabled = st.busy;
+
+    const logBox = document.getElementById('logBox');
+    const atBottom = logBox.scrollTop + logBox.clientHeight >= logBox.scrollHeight - 20;
+    if (logBox.textContent !== st.logs) {
+      logBox.textContent = st.logs || '';
+      if (atBottom) logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    if (st.catalog && st.catalog.length !== lastCatalogLen) {
+      lastCatalogLen = st.catalog.length;
+      renderCatalog();
+    }
+
+    const er = st.eplus_result || {};
+    document.getElementById('eplusDevice').textContent = `Устройство: ${er.device || '—'}`;
+    document.getElementById('eplusAccount').textContent = `Аккаунт: ${er.account || '—'}`;
+    document.getElementById('eplusOffer').textContent = `Выбранный оффер: ${er.selected_offer || '—'}`;
+    document.getElementById('eplusWarn').textContent = er.warning || '';
+    document.getElementById('eplusNext').textContent = er.next_step || '';
+    document.getElementById('eplusBody').innerHTML = (er.offers || []).map(o => `
+      <tr>
+        <td>${esc(o.offer_id)}</td>
+        <td>${esc(o.micros)}</td>
+        <td>${esc(o.period)}</td>
+        <td>${esc(o.status)}</td>
+      </tr>
+    `).join('');
+
+    const pa = st.plan_a_state || {};
+    document.getElementById('planAState').textContent = pa.last_stage
+      ? `Последний этап: ${pa.last_stage} · Токен: ${pa.has_token ? 'сохранён' : 'нет'}`
+      : 'Состояние: не запускалось';
+
+    const cas = st.card_auth_status || {};
+    const statusEl = document.getElementById('cardAuthStatus');
+    statusEl.textContent = cas.text || '';
+    statusEl.className = 'status-pill ' + (cas.level === 'ok' ? 'ok-text' : cas.level === 'err' ? 'err-text' : 'muted');
+  } catch (e) {}
+}
+
+pollState();
+setInterval(pollState, 1000);

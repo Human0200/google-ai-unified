@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Google AI Unified Toolkit</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Google AI Unified Toolkit</h1>
+      </div>
+      <div class="adb-bar">
+        <span id="adbBadge" class="badge badge-err">Проверка ADB…</span>
+        <input id="adbPort" type="text" value="26625" placeholder="Порт" class="input-sm" />
+        <button class="btn" onclick="connectAdb()">Подключить ADB</button>
+        <button class="btn" onclick="refreshAdb()">Обновить</button>
+        <button class="btn btn-accent" onclick="openUrlInEmulator('https://play.google.com/store/account/subscriptions', 'Подписки Google Play')">Подписки Google Play</button>
+      </div>
+    </header>
+
+    <div class="warn-banner">
+      Оформление подписок может инициировать реальные списания в Google Play. Всегда проверяйте сумму и дату продления на экране оплаты.
+    </div>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="catalog" onclick="switchTab('catalog')">Способ 1 · Каталог (136 SKU)</button>
+      <button class="tab" data-tab="eplus" onclick="switchTab('eplus')">Способ 2 · ePlus (Шаги 0–5)</button>
+      <button class="tab" data-tab="plana" onclick="switchTab('plana')">Способ 3 · Plan A (Ultra 9.1.0)</button>
+      <button class="tab" data-tab="payment" onclick="switchTab('payment')">Оплата и карты</button>
+    </nav>
+
+    <main class="panels">
+      <!-- TAB 1: CATALOG -->
+      <section id="tab-catalog" class="panel active">
+        <div class="toolbar">
+          <button id="btnScan" class="btn btn-primary" onclick="runCatalogScan()">Сканировать каталог</button>
+          <button id="btnUltra" class="btn" onclick="runUltraCheck()">Проверить Ultra (/ultra-check)</button>
+          <input id="catSearch" type="text" placeholder="Поиск по SKU, названию, офферу…" oninput="renderCatalog()" class="input-md" />
+          <select id="catKind" onchange="renderCatalog()" class="input-sm">
+            <option value="all">Все типы</option>
+            <option value="пробный">пробный</option>
+            <option value="акция">акция</option>
+            <option value="базовый">базовый</option>
+          </select>
+          <label class="chk"><input id="catUltraOnly" type="checkbox" onchange="renderCatalog()" /> Только Ultra</label>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>№</th>
+                <th>Подписка</th>
+                <th>Тип</th>
+                <th>Цена</th>
+                <th>Срок</th>
+                <th>Далее</th>
+                <th>SKU / Offer</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="catalogBody"></tbody>
+          </table>
+        </div>
+        <div class="footer-row">
+          <span id="catalogCount" class="muted">Вариантов: 0 (нажмите «Сканировать каталог»)</span>
+        </div>
+      </section>
+
+      <!-- TAB 2: EPLUS -->
+      <section id="tab-eplus" class="panel">
+        <div class="card">
+          <div class="card-title">Быстрая проверка (без оплаты)</div>
+          <div class="btn-row">
+            <button class="btn" onclick="runEplusStep(0)">Шаг 0: Окружение (ADB / Frida)</button>
+            <button class="btn btn-primary" onclick="runEplusStep(1)">Шаг 1: Проверить устройство и офферы</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Этапы ePlus (Шаги 2–5 могут списать средства)</div>
+          <div class="stages-grid">
+            <label><input type="radio" name="eplusStep" value="0" /> Шаг 0: Окружение</label>
+            <label><input type="radio" name="eplusStep" value="1" checked /> Шаг 1: Проверка офферов</label>
+            <label><input type="radio" name="eplusStep" value="2" /> Шаг 2: Pro 12 мес. [ПЛАТНЫЙ]</label>
+            <label><input type="radio" name="eplusStep" value="3" /> Шаг 3: Pro +6 мес. [ПЛАТНЫЙ]</label>
+            <label><input type="radio" name="eplusStep" value="4" /> Шаг 4: Второй Pro +6 мес. [ПЛАТНЫЙ]</label>
+            <label><input type="radio" name="eplusStep" value="5" /> Шаг 5: Опционально +6 мес. [ПЛАТНЫЙ]</label>
+          </div>
+          <div class="btn-row" style="margin-top: 10px;">
+            <button class="btn btn-warn" onclick="runSelectedEplusStep()">Запустить выбранный шаг</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Результаты (ePlus)</div>
+          <div class="summary-row">
+            <span id="eplusDevice">Устройство: —</span>
+            <span id="eplusAccount">Аккаунт: —</span>
+            <span id="eplusOffer" class="ok-text">Выбранный оффер: —</span>
+          </div>
+          <div id="eplusWarn" class="warn-text"></div>
+          <div id="eplusNext" class="ok-text" style="margin-bottom: 8px;"></div>
+          <div class="table-wrap table-sm">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Offer ID</th>
+                  <th>Цена (micros)</th>
+                  <th>Срок</th>
+                  <th>Статус</th>
+                </tr>
+              </thead>
+              <tbody id="eplusBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PLAN A (Crispys_Ultra_Studio) -->
+      <section id="tab-plana" class="panel">
+        <div class="card">
+          <div class="card-title">Способ 3 · Plan A (30GB + AddOn → 30GB + Ultra → Ultra, Billing 9.1.0)</div>
+          <p class="muted" style="margin: 0 0 10px;">
+            Внимание: Plan A выбирает стандартные платные помесячные тарифы (P1M), а не бесплатный триал. Использует Frida 16.5.9 и module_910.apk.
+          </p>
+          <div class="btn-row">
+            <button class="btn" onclick="runPlanA('envcheck')">Проверка среды</button>
+            <button class="btn btn-primary" onclick="runPlanA('inspect')">Осмотр офферов (inspect)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Платные этапы Plan A (требуется подтверждение в эмуляторе)</div>
+          <div class="btn-row">
+            <button class="btn btn-warn" onclick="runPlanA('initial')">1. initial (30GB + Workspace)</button>
+            <button class="btn btn-warn" onclick="runPlanA('add-ultra')">2. add-ultra (30GB + Ultra)</button>
+            <button class="btn btn-warn" onclick="runPlanA('strip-base')">3. strip-base (Только Ultra)</button>
+            <button class="btn btn-danger" onclick="runPlanA('auto')">Полный цикл (auto)</button>
+          </div>
+          <div id="planAState" class="muted" style="margin-top: 10px;">Состояние: не запускалось</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PAYMENT -->
+      <section id="tab-payment" class="panel">
+        <div class="card">
+          <div class="card-title">Управление способами оплаты (в эмуляторе)</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="openUrlInEmulator('https://play.google.com/store/account/paymentmethods', 'Способы оплаты Play Store')">Открыть способы оплаты в эмуляторе</button>
+            <button class="btn" onclick="openUrlInEmulator('https://payments.google.com', 'payments.google.com')">Открыть payments.google.com</button>
+            <button class="btn" onclick="openUrlInEmulator('https://payments.google.com/payments/home#paymentMethods', 'Отвязка карт')">Отвязать карты (payments.google.com)</button>
+            <button class="btn" onclick="openAndroidAccounts()">Аккаунты Google в Android</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Быстрое заполнение формы карты (только в памяти)</div>
+          <div class="form-row">
+            <label>Номер карты <input id="cardNum" type="password" autocomplete="off" class="input-md" /></label>
+            <label>Срок (MMYY) <input id="cardExp" type="text" autocomplete="off" class="input-sm" placeholder="0829" /></label>
+            <label>CVV <input id="cardCvv" type="password" autocomplete="off" class="input-xs" /></label>
+          </div>
+          <div class="btn-row" style="margin-top: 10px;">
+            <button class="btn" onclick="fillCard(false)">Заполнить в эмуляторе</button>
+            <button class="btn" onclick="clearCardFields()">Очистить поля</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Быстрая авторизация карты</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="fillCard(true)">Авторизовать карту</button>
+            <span id="cardAuthStatus" class="status-pill"></span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="log-panel">
+      <div class="log-header">
+        <span id="busyLabel" class="muted">Готово</span>
+        <div class="btn-row">
+          <button class="btn btn-sm" onclick="copyLogs()">Скопировать консоль</button>
+          <button class="btn btn-sm" onclick="clearLogs()">Очистить</button>
+          <button id="btnStop" class="btn btn-sm btn-danger" onclick="stopTask()" disabled>Остановить</button>
+        </div>
+      </div>
+      <pre id="logBox" class="log-box"></pre>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

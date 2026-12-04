@@ -3,10 +3,11 @@
 Графическое настольное приложение (не в терминале) для macOS (Apple Silicon) для проверки и инспекции предложений Google One / Google AI Pro / Ultra на Android через ADB и Frida.
 
 > [!IMPORTANT]
-> **Происхождение проекта (объединение двух форков):**
-> Этот репозиторий является **объединением двух форков**:
-> 1. **[hoangsvit/google-ai](https://github.com/hoangsvit/google-ai)** (ePlus AI Toolkit, на базе [gylive/google-ultra](https://github.com/gylive/google-ultra)) — пошаговая диагностика (Шаги 0–5), проверка окружения, аккаунта и пошаговое оформление Pro-офферов с подтверждениями.
-> 2. **Android-форк каталога [Dgkncn/g1-acq-plus](https://github.com/Dgkncn/g1-acq-plus)** (на базе `crhywun/g1-acq`) — сканирование расширенного каталога из 124+ SKU в Google Play, фильтр по типам (`пробный`, `акция`, `базовый`), диагностика Ultra (`/ultra-check`) и открытие окна оплаты для выбранного тарифа.
+> **Происхождение проекта (объединение трёх форков / способов):**
+> Этот репозиторий объединяет три подхода в едином HTML веб-интерфейсе (`web_ui.py`, `http://127.0.0.1:8790/`):
+> 1. **Android-форк каталога [Dgkncn/g1-acq-plus](https://github.com/Dgkncn/g1-acq-plus)** (на базе `crhywun/g1-acq`) — сканирование расширенного каталога из 136 SKU в Google Play, фильтры и `/ultra-check`.
+> 2. **[hoangsvit/google-ai](https://github.com/hoangsvit/google-ai)** (ePlus AI Toolkit, на базе [gylive/google-ultra](https://github.com/gylive/google-ultra)) — пошаговая диагностика (Шаги 0–5), проверка аккаунта и пошаговое оформление Pro-офферов.
+> 3. **Plan A (`Crispys_Ultra_Studio`, Billing 9.1.0)** — 3-шаговая смена подписки (`initial` → `add-ultra` → `strip-base`).
 >
 > Сторонние рекламные/спонсорские вставки удалены.
 
@@ -30,13 +31,13 @@
 
 ## Запуск
 
-Из Terminal:
+Рекомендуемый HTML веб-интерфейс (`http://127.0.0.1:8790/`):
 
 ```sh
-sh run-gui.sh
+sh run-web.sh
 ```
 
-Либо двойным кликом в Finder через `Start-GUI.command`.
+Либо двойным кликом в Finder по `Start-Web.command`. (Классический Tkinter GUI по-прежнему доступен через `sh run-gui.sh`.)
 
 ## Благодарности и авторство
 
