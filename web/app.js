@@ -69,12 +69,15 @@ function getFilteredCatalog() {
   const rows = (stateCache && stateCache.catalog) || [];
   const q = document.getElementById('catSearch').value.trim().toLowerCase();
   const kind = document.getElementById('catKind').value;
-  const ultraOnly = document.getElementById('catUltraOnly').checked;
+  const family = document.getElementById('catFamily').value;
   return rows.filter(r => {
-    if (ultraOnly && r.plan !== 'AI Ultra 30 ТБ' && r.plan !== 'AI Ultra 20 ТБ') return false;
+    const plan = String(r.plan || '');
+    if (family === 'pro' && !plan.includes('AI Pro')) return false;
+    if (family === 'plus' && !plan.includes('AI Plus')) return false;
+    if (family === 'ultra' && !plan.includes('AI Ultra')) return false;
     if (kind !== 'all' && r.kind !== kind) return false;
     if (q) {
-      const hay = `${r.plan || ''} ${r.product || ''} ${r.offer || ''} ${r.kind || ''}`.toLowerCase();
+      const hay = `${plan} ${r.product || ''} ${r.offer || ''} ${r.kind || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;

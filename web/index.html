@@ -46,7 +46,12 @@
             <option value="акция">акция</option>
             <option value="базовый">базовый</option>
           </select>
-          <label class="chk"><input id="catUltraOnly" type="checkbox" onchange="renderCatalog()" /> Только Ultra</label>
+          <select id="catFamily" onchange="renderCatalog()" class="input-sm">
+            <option value="all">Все подписки</option>
+            <option value="pro">AI Pro</option>
+            <option value="plus">AI Plus</option>
+            <option value="ultra">AI Ultra</option>
+          </select>
         </div>
 
         <div class="table-wrap">
