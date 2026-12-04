@@ -394,14 +394,14 @@ class UnifiedHandler(BaseHTTPRequestHandler):
             proc = subprocess.run(
                 [
                     ADB_EXE, "-s", serial, "shell", "am", "start",
-                    "-n", "com.google.android.apps.subscriptions.red/com.google.android.apps.subscriptions.red.LauncherActivity",
                     "-a", "android.intent.action.VIEW",
-                    "-d", "https://one.google.com/referral",
+                    "-d", "https://one.google.com/referral/send",
+                    "-p", "com.google.android.apps.subscriptions.red",
                 ],
                 capture_output=True, text=True, timeout=8,
             )
             out = (proc.stdout + proc.stderr).strip() or "OK"
-            append_log(f"[Эмулятор] Рефералка 4 мес. (one.google.com/referral) ({serial}): {out}\n")
+            append_log(f"[Эмулятор] Рефералка 4 мес. (one.google.com/referral/send) ({serial}): {out}\n")
             return self._send_json({"ok": True, "message": out})
 
         if path == "/api/open-android-accounts":
