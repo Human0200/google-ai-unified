@@ -29,6 +29,7 @@
       <button class="tab active" data-tab="catalog" onclick="switchTab('catalog')">Способ 1 · Каталог (211 SKU)</button>
       <button class="tab" data-tab="eplus" onclick="switchTab('eplus')">Способ 2 · ePlus (Шаги 0–5)</button>
       <button class="tab" data-tab="plana" onclick="switchTab('plana')">Способ 3 · Plan A (Ultra 9.1.0)</button>
+      <button class="tab" data-tab="accounts" onclick="switchTab('accounts')">Аккаунты</button>
       <button class="tab" data-tab="payment" onclick="switchTab('payment')">Оплата и карты</button>
     </nav>
 
@@ -153,7 +154,42 @@
         </div>
       </section>
 
-      <!-- TAB 4: PAYMENT -->
+      <!-- TAB 4: ACCOUNTS -->
+      <section id="tab-accounts" class="panel">
+        <div class="card">
+          <div class="card-title">Список Google-аккаунтов (только в памяти браузера)</div>
+          <div class="form-row">
+            <input id="accEmail" type="text" placeholder="Email" class="input-md" autocomplete="off" />
+            <input id="accPass" type="password" placeholder="Пароль" class="input-md" autocomplete="off" />
+            <input id="accTotp" type="password" placeholder="TOTP (опц.)" class="input-sm" autocomplete="off" />
+            <button class="btn btn-primary" onclick="addAccountRow()">Добавить</button>
+            <button class="btn" onclick="refreshDeviceAccounts()">Проверить на эмуляторе</button>
+            <button class="btn btn-danger" onclick="logoutDeviceAccount('')">Выйти из текущего</button>
+          </div>
+          <div class="form-row" style="margin-top: 8px;">
+            <input id="accBulk" type="text" placeholder="Массовая вставка: email:password или email:password:totp (через ; или Enter)" style="flex: 1;" />
+            <button class="btn" onclick="importAccountsBulk()">Импорт строкой</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>№</th>
+                <th>Email</th>
+                <th>Пароль</th>
+                <th>TOTP</th>
+                <th>На эмуляторе</th>
+                <th>Действие</th>
+              </tr>
+            </thead>
+            <tbody id="accountsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 5: PAYMENT -->
       <section id="tab-payment" class="panel">
         <div class="card">
           <div class="card-title">Управление способами оплаты (в эмуляторе)</div>

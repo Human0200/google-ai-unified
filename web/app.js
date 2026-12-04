@@ -1,6 +1,8 @@
 let stateCache = null;
 let lastCatalogLen = -1;
 const selectedKeys = new Set();
+const accountList = [];
+let deviceAccounts = [];
 
 function switchTab(name) {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
@@ -222,6 +224,90 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+function addAccountRow() {
+  const email = document.getElementById('accEmail').value.trim();
+  const password = document.getElementById('accPass').value;
+  const totp = document.getElementById('accTotp').value.trim();
+  if (!email || !password) {
+    alert('Введите email и пароль.');
+    return;
+  }
+  accountList.push({ email, password, totp });
+  document.getElementById('accEmail').value = '';
+  document.getElementById('accPass').value = '';
+  document.getElementById('accTotp').value = '';
+  renderAccounts();
+}
+
+function importAccountsBulk() {
+  const raw = document.getElementById('accBulk').value.trim();
+  if (!raw) return;
+  for (const part of raw.split(/[\n;]+/)) {
+    const line = part.trim();
+    if (!line) continue;
+    const cols = line.split(/[:\t,]/);
+    if (cols.length >= 2 && cols[0].includes('@')) {
+      accountList.push({
+        email: cols[0].trim(),
+        password: cols[1].trim(),
+        totp: (cols[2] || '').trim(),
+      });
+    }
+  }
+  document.getElementById('accBulk').value = '';
+  renderAccounts();
+}
+
+async function refreshDeviceAccounts() {
+  const res = await api('/api/accounts/device', 'POST', {});
+  if (res.ok) {
+    deviceAccounts = res.accounts || [];
+    renderAccounts();
+  }
+}
+
+async function loginAccountRow(idx) {
+  const acc = accountList[idx];
+  if (!acc) return;
+  const res = await api('/api/accounts/login', 'POST', acc);
+  if (!res.ok) alert(res.error || res.message || 'Ошибка');
+}
+
+async function logoutDeviceAccount(email) {
+  const res = await api('/api/accounts/logout', 'POST', { email });
+  if (!res.ok) alert(res.error || res.message || 'Ошибка');
+}
+
+function removeAccountRow(idx) {
+  accountList.splice(idx, 1);
+  renderAccounts();
+}
+
+function renderAccounts() {
+  const tbody = document.getElementById('accountsBody');
+  if (!tbody) return;
+  tbody.innerHTML = accountList.map((acc, idx) => {
+    const active = deviceAccounts.includes(acc.email.toLowerCase());
+    const statusHtml = active
+      ? '<span class="ok-text">Активен на эмуляторе</span>'
+      : '<span class="muted">Не выполнен</span>';
+    return `
+      <tr>
+        <td>${idx + 1}</td>
+        <td>${esc(acc.email)}</td>
+        <td>••••••••</td>
+        <td>${acc.totp ? '••••' : '—'}</td>
+        <td>${statusHtml}</td>
+        <td class="btn-row">
+          <button class="btn btn-sm btn-primary" onclick="loginAccountRow(${idx})">Авторизовать</button>
+          <button class="btn btn-sm btn-warn" onclick="logoutDeviceAccount('${esc(acc.email)}')">Выйти</button>
+          <button class="btn btn-sm" onclick="removeAccountRow(${idx})">✕</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
 async function pollState() {
   try {
     const st = await api('/api/state');
@@ -281,4 +367,6 @@ async function pollState() {
 }
 
 pollState();
+renderAccounts();
+refreshDeviceAccounts();
 setInterval(pollState, 1000);

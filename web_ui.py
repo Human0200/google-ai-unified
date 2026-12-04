@@ -32,6 +32,7 @@ EPLUS_RUNNER = ROOT_DIR / "eplus_engine" / "macos_runner.py"
 PLAN_A_DIR = ROOT_DIR / "plan_a_engine"
 PLAN_A_SCRIPT = PLAN_A_DIR / "multiline_ultra.py"
 PLAN_A_ENVCHECK = PLAN_A_DIR / "plan_a_envcheck.py"
+ACCOUNT_SWITCH = PLAN_A_DIR / "account_switch.py"
 
 HOST = os.environ.get("UNIFIED_WEB_HOST", "127.0.0.1")
 PORT = int(os.environ.get("UNIFIED_WEB_PORT", "8790"))
@@ -506,6 +507,62 @@ class UnifiedHandler(BaseHTTPRequestHandler):
                 bool(body.get("open_payment_first", False)),
             )
             return self._send_json({"ok": ok, "message": msg}, 200 if ok else 400)
+
+        if path == "/api/accounts/device":
+            info = refresh_adb()
+            serial = info["current_serial"]
+            if not serial:
+                return self._send_json({"ok": True, "accounts": []})
+            proc = subprocess.run([ADB_EXE, "-s", serial, "shell", "dumpsys", "account"], capture_output=True, text=True, timeout=8)
+            accs, seen = [], set()
+            for line in (proc.stdout or "").splitlines():
+                if "type=com.google" in line.lower():
+                    m = re.search(r"name=([^,}\s]+)", line)
+                    if m:
+                        em = m.group(1).strip().lower()
+                        if "@" in em and em not in seen:
+                            seen.add(em)
+                            accs.append(em)
+            return self._send_json({"ok": True, "accounts": accs})
+
+        if path == "/api/accounts/login":
+            email = str(body.get("email", "")).strip()
+            password = str(body.get("password", ""))
+            totp = str(body.get("totp", "")).strip()
+            if not email or not password:
+                return self._send_json({"ok": False, "error": "Укажите email и пароль."}, 400)
+            info = refresh_adb()
+            serial = info["current_serial"]
+            if not serial:
+                return self._send_json({"ok": False, "error": "Сначала подключите эмулятор по ADB."}, 400)
+            env_extra = {
+                "PLAN_A_SERIAL": serial,
+                "ACCOUNT_EMAIL": email,
+                "ACCOUNT_PASSWORD": password,
+                "ACCOUNT_TOTP": totp,
+            }
+            ok, msg = run_background(
+                [FRIDA16_PYTHON, "-u", str(ACCOUNT_SWITCH), "login"],
+                PLAN_A_DIR,
+                f"Авторизация аккаунта: {email}",
+                env_extra=env_extra,
+            )
+            return self._send_json({"ok": ok, "message": msg}, 200 if ok else 409)
+
+        if path == "/api/accounts/logout":
+            email = str(body.get("email", "")).strip()
+            info = refresh_adb()
+            serial = info["current_serial"]
+            if not serial:
+                return self._send_json({"ok": False, "error": "Сначала подключите эмулятор по ADB."}, 400)
+            env_extra = {"PLAN_A_SERIAL": serial, "ACCOUNT_EMAIL": email}
+            ok, msg = run_background(
+                [FRIDA16_PYTHON, "-u", str(ACCOUNT_SWITCH), "logout"],
+                PLAN_A_DIR,
+                f"Выход из аккаунта{': ' + email if email else ''}",
+                env_extra=env_extra,
+            )
+            return self._send_json({"ok": ok, "message": msg}, 200 if ok else 409)
 
         if path == "/api/stop":
             with LOCK:
