@@ -247,7 +247,7 @@ def auto_login_google_account(email: str, password: str, totp_secret: str = "") 
     )
     time.sleep(3.5)
 
-    next_labels = ("далее", "далі", "next", "войти", "увійти", "sign in")
+    next_labels = ("далее", "далі", "next")
     try_another_labels = (
         "другой способ",
         "попробовать другой способ",
